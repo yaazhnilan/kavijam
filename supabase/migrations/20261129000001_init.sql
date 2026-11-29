@@ -21,7 +21,6 @@ create table public.profiles (
   pinned_jam_ids uuid[] not null default '{}' check (cardinality(pinned_jam_ids) <= 3),
   is_private boolean not null default false,
   dm_policy text not null default 'everyone' check (dm_policy in ('everyone', 'following', 'nobody')),
-  is_guest boolean not null default true,
   is_admin boolean not null default false,
   onboarded_at timestamptz,
   suspended_at timestamptz,
@@ -33,13 +32,12 @@ create unique index profiles_pen_name_key on public.profiles (pen_name);
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.profiles (id, pen_name, display_name, avatar_url, is_guest)
+  insert into public.profiles (id, pen_name, display_name, avatar_url)
   values (
     new.id,
     'kavi_' || substr(replace(new.id::text, '-', ''), 1, 8),
     nullif(new.raw_user_meta_data ->> 'full_name', ''),
-    nullif(new.raw_user_meta_data ->> 'avatar_url', ''),
-    coalesce(new.is_anonymous, false)
+    nullif(new.raw_user_meta_data ->> 'avatar_url', '')
   );
   return new;
 end $$;
@@ -47,20 +45,6 @@ end $$;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
-
--- When a guest links Google, auth.users.is_anonymous turns false.
-create or replace function public.handle_user_updated()
-returns trigger language plpgsql security definer set search_path = public as $$
-begin
-  if coalesce(new.is_anonymous, false) is distinct from coalesce(old.is_anonymous, false) then
-    update public.profiles set is_guest = coalesce(new.is_anonymous, false) where id = new.id;
-  end if;
-  return new;
-end $$;
-
-create trigger on_auth_user_updated
-  after update on auth.users
-  for each row execute function public.handle_user_updated();
 
 create or replace function public.is_admin()
 returns boolean language sql stable security definer set search_path = public as $$
@@ -83,7 +67,6 @@ begin
   if current_user not in ('authenticated', 'anon') then
     return new;
   end if;
-  new.is_guest := old.is_guest;
   new.created_at := old.created_at;
   if not public.is_admin() then
     new.is_admin := old.is_admin;
@@ -355,9 +338,6 @@ begin
   if not public.is_active_user() then
     raise exception 'not allowed' using errcode = '42501';
   end if;
-  if coalesce((select is_guest from public.profiles where id = v_me), true) then
-    raise exception 'sign in with Google to send messages';
-  end if;
   if p_target = v_me then raise exception 'you cannot message yourself'; end if;
   if public.is_blocked_between(v_me, p_target) then raise exception 'you cannot message this person'; end if;
 
@@ -431,9 +411,6 @@ declare
 begin
   if not public.is_active_user() then
     raise exception 'not allowed' using errcode = '42501';
-  end if;
-  if coalesce((select is_guest from public.profiles where id = auth.uid()), true) then
-    raise exception 'sign in with Google to follow poets';
   end if;
   if p_target = auth.uid() then raise exception 'you cannot follow yourself'; end if;
   if public.is_blocked_between(auth.uid(), p_target) then raise exception 'you cannot follow this person'; end if;

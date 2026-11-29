@@ -1,23 +1,10 @@
-import { expect, test, type Browser } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { linkFromEmail, signUpPoet } from "./helpers";
 
-async function guest(browser: Browser, pen: string) {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  await page.goto("/");
-  await page.getByRole("button", { name: "Play as a guest" }).click();
-  await page.waitForURL(/\/welcome/);
-  await page.getByLabel("Pen name").fill(pen);
-  await page.getByLabel("I am 13 years or older.").check();
-  await page.getByRole("checkbox", { name: /I agree/ }).check();
-  await page.getByRole("button", { name: "Start writing" }).click();
-  await page.waitForURL(/\/feed/);
-  return page;
-}
-
-test("two guests write a haiku together and it reaches the feed", async ({ browser }) => {
+test("two poets sign up, write a haiku together, and it reaches the feed", async ({ browser }) => {
   const id = Date.now().toString(36).slice(-6);
-  const meera = await guest(browser, `meera_${id}`);
-  const arun = await guest(browser, `arun_${id}`);
+  const { page: meera } = await signUpPoet(browser, `meera_${id}`);
+  const { page: arun } = await signUpPoet(browser, `arun_${id}`);
 
   // Meera starts a haiku with the first line
   await meera.goto("/jams/new");
@@ -55,10 +42,56 @@ test("two guests write a haiku together and it reaches the feed", async ({ brows
   await card.getByRole("button", { name: "Like" }).click();
   await expect(arun.getByTestId("poem-card").filter({ hasText: `Monsoon ${id}` }).getByRole("button", { name: "Unlike" })).toBeVisible();
 
-  // Guest profile shows the poem and stats
-  await arun.goto(`/u/arun_${id}`);
+  // Arun follows Meera and sends her a message
+  await arun.goto(`/u/meera_${id}`);
   await expect(arun.getByText(`Monsoon ${id}`)).toBeVisible();
-  await expect(arun.getByText("guest", { exact: false }).first()).toBeVisible();
+  await arun.getByRole("button", { name: "Follow" }).click();
+  await expect(arun.getByRole("button", { name: "Following" })).toBeVisible();
+  await arun.getByRole("button", { name: "Message" }).click();
+  await arun.waitForURL(/\/messages\/[0-9a-f-]{36}$/);
+  await arun.getByRole("textbox", { name: "Message" }).fill("Loved writing with you!");
+  await arun.getByRole("button", { name: "Send" }).click();
+  await expect(arun.getByTestId("chat-messages").getByText("Loved writing with you!")).toBeVisible();
+
+  // Meera doesn't follow Arun, so it arrives as a request
+  await meera.goto("/messages?tab=requests");
+  await meera.getByRole("link", { name: /Loved writing with you!/ }).click();
+  await meera.getByRole("button", { name: "Accept" }).click();
+  await meera.getByRole("textbox", { name: "Message" }).fill("Me too. Tanka next?");
+  await meera.getByRole("button", { name: "Send" }).click();
+  await expect(arun.getByTestId("chat-messages").getByText("Me too. Tanka next?")).toBeVisible({ timeout: 15_000 });
+});
+
+test("a poet can reset a forgotten password", async ({ browser, page }) => {
+  const pen = `reset_${Date.now().toString(36).slice(-6)}`;
+  const { email } = await signUpPoet(browser, pen);
+
+  await page.goto("/forgot-password");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+
+  await page.goto(await linkFromEmail(email, /reset/i));
+  await page.waitForURL(/\/reset-password/);
+  await page.getByLabel("New password", { exact: true }).fill("another-password");
+  await page.getByLabel("Confirm new password").fill("another-password");
+  await page.getByRole("button", { name: "Save password" }).click();
+  await page.waitForURL(/\/feed/);
+
+  await page.context().clearCookies();
+  await page.goto("/");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("another-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL(/\/feed/);
+});
+
+test("wrong password shows an error", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Email").fill("nobody@example.test");
+  await page.getByLabel("Password").fill("wrong-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("Wrong email or password")).toBeVisible();
 });
 
 test("signed-out visitors are sent to the landing page", async ({ page }) => {

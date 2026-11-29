@@ -4,7 +4,7 @@ Write poems together, one line at a time. Kavijam is a mobile-friendly web app w
 
 ## What's in v1
 
-- **Sign-in:** Google, or play as a guest. Guests can jam right away and later link Google to keep everything.
+- **Accounts:** everyone signs up with email and password and confirms their address from an email link. Password reset by email, change password in Settings. Google sign-in is available as an extra option.
 - **Jams:** start a jam with a form, language (English, Tamil, or both), title and prompt; join from the open list, a share link or a 6-letter code; no one writes two lines in a row; live updates when a new line lands; a syllable or seer counter while you type.
 - **Feed:** Latest and Following tabs, likes and saves.
 - **Profiles:** pen name, display name, avatar and cover image, bio, city, link, languages, favourite forms, stats, up to 3 pinned poems, tabs for poems, jams in progress, saved and liked.
@@ -19,7 +19,7 @@ Planned for later: AI co-writer, live typing in jams, Tamil meter checks and sid
 ## Stack
 
 - Next.js 15 (App Router, Server Actions) + TypeScript + Tailwind CSS 4
-- Supabase: Postgres with row-level security, Auth (Google + anonymous), Realtime, Storage
+- Supabase: Postgres with row-level security, Auth (email + password, optional Google), Realtime, Storage
 - Vitest for unit and database-rule tests, Playwright for browser tests
 
 All rules that matter (turn order, follow requests, who can message whom, blocks, admin powers) are enforced in Postgres, in `supabase/migrations/`, not just in the UI.
@@ -35,7 +35,9 @@ cp .env.example .env.local  # then paste the API URL and publishable/anon key th
 npm run dev                 # http://localhost:3000
 ```
 
-Guest play works locally with no extra setup. To try Google sign-in locally, set `enabled = true` under `[auth.external.google]` in `supabase/config.toml` and put your client ID and secret in `supabase/.env` as `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`.
+Create an account at http://localhost:3000/signup. Locally, no real emails are sent: open the test inbox at **http://127.0.0.1:54324** (Mailpit) and click the confirmation link there. Password-reset emails land there too.
+
+To try Google sign-in locally, set `enabled = true` under `[auth.external.google]` in `supabase/config.toml` and put your client ID and secret in `supabase/.env` as `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`.
 
 ### Make yourself an admin
 
@@ -50,7 +52,7 @@ The Admin button then appears in Settings.
 ## Tests
 
 ```bash
-npx supabase start   # the database tests and browser tests need the local stack
+npx supabase start   # the database and browser tests need the local stack (browser tests read emails from Mailpit)
 npm test             # unit tests + database rule tests
 npm run build && npm run test:e2e
 ```
@@ -58,7 +60,11 @@ npm run build && npm run test:e2e
 ## Deploy
 
 1. Create a Supabase project and run the migrations: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
-2. In Supabase, under Authentication: turn on **Anonymous sign-ins** and **Manual linking** (so guests can link Google), and add the **Google** provider with your OAuth client ID and secret. Add `https://<your-domain>/auth/callback` to the redirect URLs.
+2. In Supabase, under Authentication:
+   - **Sign In / Providers → Email:** keep it on, with **Confirm email** on. Leave **Anonymous sign-ins** off.
+   - **URL Configuration:** set the Site URL to `https://<your-domain>` and add `https://<your-domain>/**` to the redirect URLs.
+   - **Emails → SMTP Settings:** add your own email sender (for example Resend, Brevo or Amazon SES). Supabase's built-in sender only allows a few emails an hour, which is not enough for sign-ups.
+   - Optional: add the **Google** provider with your OAuth client ID and secret.
 3. Deploy to Vercel with `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `NEXT_PUBLIC_SITE_URL`.
 4. Before launch, have the privacy policy and terms (in `src/app/privacy` and `src/app/terms`) reviewed and add a contact email.
 

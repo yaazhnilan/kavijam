@@ -46,7 +46,6 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
           Requests{requests.length ? ` (${requests.length})` : ""}
         </Link>
       </div>
-      {profile.is_guest && <p className="text-sm text-muted">Guests can&apos;t send messages. Link Google in Settings to start chatting.</p>}
       {tab === "requests" && <p className="text-sm text-muted">Messages from people you don&apos;t follow. They won&apos;t know you&apos;ve seen them until you accept.</p>}
       {list.length === 0 ? (
         <p className="text-muted">{tab === "requests" ? "No message requests." : "No chats yet. Open a poet's profile and tap Message."}</p>

@@ -51,7 +51,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
 
   return (
     <div className="space-y-8">
-      <ProfileHeader ctx={ctx} viewerIsGuest={me.is_guest} />
+      <ProfileHeader ctx={ctx} />
 
       {!ctx.canView ? (
         <div className="card p-6 text-center">

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireProfile } from "@/lib/session";
 import { FORMS, LANGUAGES } from "@/lib/forms";
 import { deleteAccount, updatePrivacy, updateProfile } from "@/app/actions/profile";
-import { linkGoogle, signOut } from "@/app/actions/auth";
+import { signOut } from "@/app/actions/auth";
 import { unblock } from "@/app/actions/social";
 import { SubmitButton } from "@/components/SubmitButton";
 import { PeopleList } from "@/components/PeopleList";
@@ -21,7 +21,7 @@ function Section({ title, children, id }: { title: string; children: React.React
 }
 
 export default async function Settings() {
-  const { supabase, profile: p } = await requireProfile();
+  const { supabase, user, profile: p } = await requireProfile();
   const [{ data: blockedRows }, { count: pendingCount }] = await Promise.all([
     supabase.from("blocks").select("blocked:profiles!blocks_blocked_id_fkey(id, pen_name, display_name, avatar_url)").eq("blocker_id", p.id),
     supabase.from("follows").select("follower_id", { count: "exact", head: true }).eq("followee_id", p.id).eq("status", "pending"),
@@ -147,15 +147,11 @@ export default async function Settings() {
       </Section>
 
       <Section title="Account" id="account">
-        {p.is_guest && (
-          <div className="space-y-2 rounded-xl bg-paper-2 p-3">
-            <p className="text-sm">You&apos;re a guest. Link a Google account to keep your poems, follow poets and send messages.</p>
-            <form action={linkGoogle}>
-              <SubmitButton className="btn btn-ink" pendingText="Opening Google…">Link Google account</SubmitButton>
-            </form>
-          </div>
-        )}
+        <p className="text-sm">
+          Signed in as <strong>{user.email}</strong>
+        </p>
         <div className="flex flex-wrap gap-2">
+          <Link href="/reset-password" className="btn btn-ghost">Change password</Link>
           <a href="/api/export" className="btn btn-ghost" download>Download my data</a>
           <form action={signOut}>
             <SubmitButton className="btn btn-ghost">Sign out</SubmitButton>

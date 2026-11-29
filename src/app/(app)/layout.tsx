@@ -40,12 +40,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {profile.suspended_at && (
           <p className="bg-danger/10 px-4 py-2 text-sm text-danger">Your account is suspended. You can read, but not write, follow or message.</p>
         )}
-        {profile.is_guest && !profile.suspended_at && (
-          <p className="border-b border-rule bg-paper-2 px-4 py-2 text-sm text-ink-soft">
-            You&apos;re playing as a guest.{" "}
-            <Link href="/settings" className="font-semibold text-ink underline">Link Google</Link> to follow poets, send messages and keep your poems.
-          </p>
-        )}
 
         <main className="flex-1 px-4 pb-28 pt-4 sm:pb-10">{children}</main>
 

@@ -58,7 +58,7 @@ export default async function JamPage({ params }: { params: Promise<{ id: string
     }
     invitees = invitees.sort((a, b) => a.pen_name.localeCompare(b.pen_name));
   }
-  if (jam.status === "finished" && !profile.is_guest) {
+  if (jam.status === "finished") {
     const { data } = await supabase
       .from("conversation_members")
       .select("conversation_id, status, conversations(conversation_members(user_id, profile:profiles(id, pen_name, display_name, avatar_url)))")

@@ -12,7 +12,6 @@ export type Profile = {
   pinned_jam_ids: string[];
   is_private: boolean;
   dm_policy: "everyone" | "following" | "nobody";
-  is_guest: boolean;
   is_admin: boolean;
   onboarded_at: string | null;
   suspended_at: string | null;

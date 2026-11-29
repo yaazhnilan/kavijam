@@ -1,17 +1,29 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { admin, isUp, poet, type Poet } from "./helpers";
+import { createClient } from "@supabase/supabase-js";
+import { admin, ANON, isUp, poet, URL, type Poet } from "./helpers";
 
 const up = await isUp();
 const d = up ? describe : describe.skip;
 
 d("profiles", () => {
-  it("creates a guest profile on sign-in and protects admin columns", async () => {
-    const g = await poet({ guest: true });
-    const { data } = await g.db.from("profiles").select("is_guest, is_admin").eq("id", g.id).single();
-    expect(data).toEqual({ is_guest: true, is_admin: false });
-    await g.db.from("profiles").update({ is_admin: true, is_guest: false }).eq("id", g.id);
-    const { data: after } = await g.db.from("profiles").select("is_guest, is_admin").eq("id", g.id).single();
-    expect(after).toEqual({ is_guest: true, is_admin: false });
+  it("creates a profile on sign-up and protects admin columns", async () => {
+    const g = await poet();
+    const { data } = await g.db.from("profiles").select("is_admin, suspended_at").eq("id", g.id).single();
+    expect(data).toEqual({ is_admin: false, suspended_at: null });
+    await g.db.from("profiles").update({ is_admin: true }).eq("id", g.id);
+    const { data: after } = await g.db.from("profiles").select("is_admin").eq("id", g.id).single();
+    expect(after).toEqual({ is_admin: false });
+  });
+
+  it("has no guest accounts and needs a confirmed email to sign in", async () => {
+    const db = createClient(URL, ANON, { auth: { persistSession: false } });
+    expect((await db.auth.signInAnonymously()).error).toBeTruthy();
+    const email = `unconfirmed_${Date.now()}@example.test`;
+    const { data, error } = await db.auth.signUp({ email, password: "password123" });
+    expect(error).toBeNull();
+    expect(data.session).toBeNull();
+    const signIn = await db.auth.signInWithPassword({ email, password: "password123" });
+    expect(signIn.error?.message).toMatch(/not confirmed/i);
   });
 
   it("rejects bad pen names and duplicate pen names", async () => {
@@ -35,7 +47,7 @@ d("profiles", () => {
 d("jams", () => {
   let a: Poet, b: Poet, c: Poet;
   beforeAll(async () => {
-    [a, b, c] = await Promise.all([poet(), poet({ guest: true }), poet()]);
+    [a, b, c] = await Promise.all([poet(), poet(), poet()]);
   });
 
   it("runs a haiku from start to finish with turn rules", async () => {
@@ -55,7 +67,7 @@ d("jams", () => {
     const outsider = await b.db.rpc("add_line", { p_jam: jamId, p_body: "sneaky" });
     expect(outsider.error?.message).toMatch(/join/);
 
-    // Join by invite code (guests can jam)
+    // Join by invite code
     const joined = await b.db.rpc("join_jam_by_code", { p_code: jam!.invite_code.toLowerCase() });
     expect(joined.data).toBe(jamId);
     expect((await b.db.rpc("add_line", { p_jam: jamId, p_body: "my grandmother hums" })).error).toBeNull();
@@ -94,11 +106,10 @@ d("jams", () => {
 
 d("follows", () => {
   it("follows public accounts instantly and private ones by request", async () => {
-    const [a, pub, priv, guest] = await Promise.all([poet(), poet(), poet({ private: true }), poet({ guest: true })]);
+    const [a, pub, priv] = await Promise.all([poet(), poet(), poet({ private: true })]);
 
     expect((await a.db.rpc("follow_user", { p_target: pub.id })).data).toBe("accepted");
     expect((await a.db.rpc("follow_user", { p_target: priv.id })).data).toBe("pending");
-    expect((await guest.db.rpc("follow_user", { p_target: pub.id })).error?.message).toMatch(/Google/);
 
     // Private profile is hidden until accepted
     expect((await a.db.rpc("can_view_profile", { target: priv.id })).data).toBe(false);
@@ -171,15 +182,14 @@ d("direct messages", () => {
     expect((await a.db.from("messages").insert({ conversation_id: conv, sender_id: a.id, body: "still there?" })).error).toBeTruthy();
   });
 
-  it("respects DM settings and guest limits", async () => {
-    const [a, closed, picky, guest] = await Promise.all([poet(), poet({ dm: "nobody" }), poet({ dm: "following" }), poet({ guest: true })]);
+  it("respects each person's DM setting", async () => {
+    const [a, closed, picky] = await Promise.all([poet(), poet({ dm: "nobody" }), poet({ dm: "following" })]);
     expect((await a.db.rpc("start_conversation", { p_target: closed.id })).error?.message).toMatch(/does not accept/);
     expect((await a.db.rpc("start_conversation", { p_target: picky.id })).error?.message).toMatch(/only accepts/);
     await picky.db.rpc("follow_user", { p_target: a.id });
     const { data: conv } = await a.db.rpc("start_conversation", { p_target: picky.id });
     const { data: m } = await admin.from("conversation_members").select("status").eq("conversation_id", conv).eq("user_id", picky.id).single();
     expect(m!.status).toBe("accepted");
-    expect((await guest.db.rpc("start_conversation", { p_target: a.id })).error?.message).toMatch(/Google/);
   });
 
   it("lets a recipient decline a request", async () => {

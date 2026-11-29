@@ -10,10 +10,10 @@ import type { FormId } from "@/lib/types";
 
 type Ctx = Awaited<ReturnType<typeof loadProfileContext>>;
 
-export function ProfileHeader({ ctx, viewerIsGuest }: { ctx: Ctx; viewerIsGuest: boolean }) {
+export function ProfileHeader({ ctx }: { ctx: Ctx }) {
   const { target: p, isMe, stats, followStatus, followsMe, iBlocked, canView } = ctx;
   const friends = followStatus === "accepted" && followsMe;
-  const canMessage = !isMe && !iBlocked && !viewerIsGuest && p.dm_policy !== "nobody" && (p.dm_policy === "everyone" || followsMe);
+  const canMessage = !isMe && !iBlocked && p.dm_policy !== "nobody" && (p.dm_policy === "everyone" || followsMe);
 
   return (
     <section className="space-y-4">
@@ -55,7 +55,7 @@ export function ProfileHeader({ ctx, viewerIsGuest }: { ctx: Ctx; viewerIsGuest:
             ) : (
               <form action={follow}>
                 <input type="hidden" name="user_id" value={p.id} />
-                <SubmitButton className="btn btn-primary" disabled={viewerIsGuest} title={viewerIsGuest ? "Link Google to follow" : undefined}>
+                <SubmitButton className="btn btn-primary">
                   {followsMe ? "Follow back" : p.is_private ? "Request to follow" : "Follow"}
                 </SubmitButton>
               </form>
@@ -70,7 +70,6 @@ export function ProfileHeader({ ctx, viewerIsGuest }: { ctx: Ctx; viewerIsGuest:
           <p className="text-sm text-muted">
             @{p.pen_name}
             {p.is_private && " · private account"}
-            {p.is_guest && " · guest"}
             {followsMe && !isMe && " · follows you"}
           </p>
         </div>
