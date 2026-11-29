@@ -1,0 +1,135 @@
+import Link from "next/link";
+import { Avatar } from "./Avatar";
+import { SubmitButton } from "./SubmitButton";
+import { ReportForm } from "./ReportForm";
+import { block, follow, unblock, unfollow } from "@/app/actions/social";
+import { startConversation } from "@/app/actions/messages";
+import { FORMS, LANGUAGES } from "@/lib/forms";
+import type { loadProfileContext } from "@/lib/profile";
+import type { FormId } from "@/lib/types";
+
+type Ctx = Awaited<ReturnType<typeof loadProfileContext>>;
+
+export function ProfileHeader({ ctx, viewerIsGuest }: { ctx: Ctx; viewerIsGuest: boolean }) {
+  const { target: p, isMe, stats, followStatus, followsMe, iBlocked, canView } = ctx;
+  const friends = followStatus === "accepted" && followsMe;
+  const canMessage = !isMe && !iBlocked && !viewerIsGuest && p.dm_policy !== "nobody" && (p.dm_policy === "everyone" || followsMe);
+
+  return (
+    <section className="space-y-4">
+      <div className="relative">
+        <div
+          className="h-32 rounded-2xl bg-paper-2 bg-cover bg-center sm:h-40"
+          style={p.cover_url ? { backgroundImage: `url(${p.cover_url})` } : { backgroundImage: "linear-gradient(120deg, var(--paper-2), var(--marigold) 160%)" }}
+          role="img"
+          aria-label="Cover image"
+        />
+        <div className="absolute -bottom-10 left-4 rounded-full border-4 border-paper">
+          <Avatar profile={p} size={84} />
+        </div>
+      </div>
+
+      <div className="flex min-h-10 justify-end gap-2">
+        {isMe ? (
+          <>
+            <Link href="/settings" className="btn btn-ghost">Edit profile</Link>
+          </>
+        ) : iBlocked ? (
+          <form action={unblock}>
+            <input type="hidden" name="user_id" value={p.id} />
+            <SubmitButton className="btn btn-ghost">Unblock</SubmitButton>
+          </form>
+        ) : (
+          <>
+            {canMessage && (
+              <form action={startConversation}>
+                <input type="hidden" name="user_id" value={p.id} />
+                <SubmitButton className="btn btn-ghost" pendingText="…">Message</SubmitButton>
+              </form>
+            )}
+            {followStatus ? (
+              <form action={unfollow}>
+                <input type="hidden" name="user_id" value={p.id} />
+                <SubmitButton className="btn btn-ghost">{followStatus === "pending" ? "Requested" : friends ? "Friends" : "Following"}</SubmitButton>
+              </form>
+            ) : (
+              <form action={follow}>
+                <input type="hidden" name="user_id" value={p.id} />
+                <SubmitButton className="btn btn-primary" disabled={viewerIsGuest} title={viewerIsGuest ? "Link Google to follow" : undefined}>
+                  {followsMe ? "Follow back" : p.is_private ? "Request to follow" : "Follow"}
+                </SubmitButton>
+              </form>
+            )}
+          </>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <div>
+          <h1 className="font-serif text-2xl font-semibold">{p.display_name || p.pen_name}</h1>
+          <p className="text-sm text-muted">
+            @{p.pen_name}
+            {p.is_private && " · private account"}
+            {p.is_guest && " · guest"}
+            {followsMe && !isMe && " · follows you"}
+          </p>
+        </div>
+        {p.bio && <p className="whitespace-pre-line">{p.bio}</p>}
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-soft">
+          {p.city && <span>{p.city}</span>}
+          {p.link_url && (
+            <a href={p.link_url} rel="nofollow noopener noreferrer" target="_blank" className="underline">
+              {p.link_url.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+            </a>
+          )}
+          <span>Joined {new Date(p.created_at).toLocaleDateString("en-IN", { month: "short", year: "numeric" })}</span>
+        </div>
+        {(p.languages.length > 0 || p.favourite_forms.length > 0) && (
+          <div className="flex flex-wrap gap-1.5">
+            {p.languages.map((l) => (
+              <span key={l} className="chip">{LANGUAGES[l as keyof typeof LANGUAGES] ?? l}</span>
+            ))}
+            {p.favourite_forms.map((f) => (
+              <span key={f} className="chip">♥ {FORMS[f as FormId]?.name ?? f}</span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <dl className="grid grid-cols-4 gap-2 text-center">
+        {[
+          ["Poems", stats.poems, null],
+          ["Jams", stats.jams, null],
+          ["Followers", stats.followers, canView ? `/u/${p.pen_name}/followers` : null],
+          ["Following", stats.following, canView ? `/u/${p.pen_name}/following` : null],
+        ].map(([label, n, href]) => {
+          const inner = (
+            <>
+              <dd className="font-serif text-xl font-semibold">{n as number}</dd>
+              <dt className="text-xs text-muted">{label as string}</dt>
+            </>
+          );
+          return href ? (
+            <Link key={label as string} href={href as string} className="card flex flex-col-reverse py-2 hover:bg-paper-2">{inner}</Link>
+          ) : (
+            <div key={label as string} className="card flex flex-col-reverse py-2">{inner}</div>
+          );
+        })}
+      </dl>
+
+      {!isMe && !iBlocked && (
+        <div className="flex justify-end gap-4">
+          <ReportForm targetType="user" targetId={p.id} label="Report" />
+          <details className="relative text-sm">
+            <summary className="cursor-pointer list-none text-muted hover:text-danger">Block</summary>
+            <form action={block} className="card absolute right-0 z-20 mt-2 w-64 space-y-2 p-3 shadow-lg">
+              <input type="hidden" name="user_id" value={p.id} />
+              <p>Block @{p.pen_name}? They won&apos;t be able to follow you, message you or join your jams.</p>
+              <SubmitButton className="btn btn-danger w-full">Block</SubmitButton>
+            </form>
+          </details>
+        </div>
+      )}
+    </section>
+  );
+}

@@ -1,0 +1,105 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { requireProfile } from "@/lib/session";
+import { back, errorText, fail } from "@/lib/flash";
+import { containsProfanity } from "@/lib/profanity";
+
+const str = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
+
+export async function createJam(formData: FormData) {
+  const { supabase } = await requireProfile();
+  const firstLine = str(formData.get("first_line"));
+  const title = str(formData.get("title"));
+  const prompt = str(formData.get("prompt"));
+  if ([firstLine, title, prompt].some(containsProfanity)) return fail("Please keep it kind. Try different words.");
+  const { data, error } = await supabase.rpc("create_jam", {
+    p_form: str(formData.get("form")) || "haiku",
+    p_language: str(formData.get("language")) || "en",
+    p_title: title,
+    p_prompt: prompt,
+    p_line_count: Number(formData.get("line_count")) || 4,
+    p_first_line: firstLine,
+  });
+  if (error) return fail(errorText(error));
+  redirect(`/jams/${data}`);
+}
+
+export async function joinJam(formData: FormData) {
+  const { supabase } = await requireProfile();
+  const jamId = str(formData.get("jam_id"));
+  const { error } = await supabase.rpc("join_jam", { p_jam: jamId });
+  if (error) return fail(errorText(error));
+  revalidatePath(`/jams/${jamId}`);
+  return back();
+}
+
+export async function joinByCode(formData: FormData) {
+  const { supabase } = await requireProfile();
+  const { data, error } = await supabase.rpc("join_jam_by_code", { p_code: str(formData.get("code")) });
+  if (error) return fail(errorText(error));
+  redirect(`/jams/${data}`);
+}
+
+export async function leaveJam(formData: FormData) {
+  const { supabase, user } = await requireProfile();
+  const jamId = str(formData.get("jam_id"));
+  const { error, count } = await supabase
+    .from("jam_members")
+    .delete({ count: "exact" })
+    .eq("jam_id", jamId)
+    .eq("user_id", user.id);
+  if (error) return fail(errorText(error));
+  if (!count) return fail("You can't leave a jam after writing in it");
+  redirect("/jams");
+}
+
+export async function addLine(formData: FormData) {
+  const { supabase } = await requireProfile();
+  const jamId = str(formData.get("jam_id"));
+  const body = str(formData.get("body"));
+  if (!body) return fail("Write a line first");
+  if (body.length > 200) return fail("Lines can be up to 200 characters");
+  if (containsProfanity(body)) return fail("Please keep it kind. Try different words.");
+  const { error } = await supabase.rpc("add_line", { p_jam: jamId, p_body: body });
+  if (error) return fail(errorText(error));
+  revalidatePath(`/jams/${jamId}`);
+  return back();
+}
+
+export async function toggleLike(formData: FormData) {
+  const { supabase, user } = await requireProfile();
+  const jamId = str(formData.get("jam_id"));
+  if (formData.get("liked") === "1") {
+    await supabase.from("likes").delete().eq("jam_id", jamId).eq("user_id", user.id);
+  } else {
+    const { error } = await supabase.from("likes").insert({ jam_id: jamId, user_id: user.id });
+    if (error && !error.message.includes("duplicate")) return fail(errorText(error));
+  }
+  revalidatePath("/", "layout");
+  return back();
+}
+
+export async function toggleSave(formData: FormData) {
+  const { supabase, user } = await requireProfile();
+  const jamId = str(formData.get("jam_id"));
+  if (formData.get("saved") === "1") {
+    await supabase.from("saves").delete().eq("jam_id", jamId).eq("user_id", user.id);
+  } else {
+    const { error } = await supabase.from("saves").insert({ jam_id: jamId, user_id: user.id });
+    if (error && !error.message.includes("duplicate")) return fail(errorText(error));
+  }
+  revalidatePath("/", "layout");
+  return back();
+}
+
+export async function inviteToJam(formData: FormData) {
+  const { supabase } = await requireProfile();
+  const { error } = await supabase.rpc("invite_to_jam", {
+    p_jam: str(formData.get("jam_id")),
+    p_target: str(formData.get("user_id")),
+  });
+  if (error) return fail(errorText(error));
+  return back("Invite sent");
+}

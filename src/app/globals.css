@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #faf6ef;
+  --paper-2: #f2ebdf;
+  --card: #fffdf8;
+  --ink: #1f2147;
+  --ink-soft: #4b4f7a;
+  --muted: #7d7d97;
+  --rule: #e4dccd;
+  --marigold: #e39a2d;
+  --marigold-ink: #7a4d08;
+  --danger: #b3403a;
+  --ok: #2f7a4f;
+  --tint-1: #c2552d;
+  --tint-2: #2d6fa8;
+  --tint-3: #6d8b2d;
+  --tint-4: #8a3d9c;
+  --tint-5: #1f8a80;
+  --tint-6: #b8862b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #13142a;
+    --paper-2: #1c1e3a;
+    --card: #1a1c36;
+    --ink: #f1ebdd;
+    --ink-soft: #c9c5dc;
+    --muted: #9391ad;
+    --rule: #2f3156;
+    --marigold: #f0b552;
+    --marigold-ink: #f7d08a;
+    --danger: #f08178;
+    --ok: #7fd1a0;
+    --tint-1: #f08a63;
+    --tint-2: #7fb6e8;
+    --tint-3: #b2cf6e;
+    --tint-4: #d39be0;
+    --tint-5: #6fd3c8;
+    --tint-6: #e8c07a;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-marigold: var(--marigold);
+  --color-marigold-ink: var(--marigold-ink);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --font-sans: "Inter", "Noto Sans Tamil", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Fraunces", "Noto Serif Tamil", ui-serif, Georgia, serif;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The palm-leaf strip that holds a poem: one ruled row per line */
+.leaf {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: 1.25rem 0.5rem 1.25rem 0.5rem;
+}
+
+.leaf > li + li { border-top: 1px solid var(--rule); }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  padding: 0.55rem 1.1rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  transition: opacity 0.15s, background 0.15s;
+}
+.btn:disabled { opacity: 0.5; }
+.btn-primary { background: var(--marigold); color: #241503; }
+.btn-ink { background: var(--ink); color: var(--paper); }
+.btn-ghost { border: 1px solid var(--rule); color: var(--ink); background: transparent; }
+.btn-ghost:hover { background: var(--paper-2); }
+.btn-danger { border: 1px solid var(--danger); color: var(--danger); background: transparent; }
+
+.field {
+  width: 100%;
+  border: 1px solid var(--rule);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  font-size: 1rem;
+}
+.field:focus { outline: 2px solid var(--marigold); outline-offset: 1px; }
+.label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 0.3rem; }
+.chip {
+  display: inline-flex; align-items: center; gap: 0.25rem;
+  border: 1px solid var(--rule); border-radius: 999px;
+  padding: 0.15rem 0.6rem; font-size: 0.75rem; color: var(--ink-soft);
+}
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 1rem; }

@@ -1,0 +1,229 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { admin, isUp, poet, type Poet } from "./helpers";
+
+const up = await isUp();
+const d = up ? describe : describe.skip;
+
+d("profiles", () => {
+  it("creates a guest profile on sign-in and protects admin columns", async () => {
+    const g = await poet({ guest: true });
+    const { data } = await g.db.from("profiles").select("is_guest, is_admin").eq("id", g.id).single();
+    expect(data).toEqual({ is_guest: true, is_admin: false });
+    await g.db.from("profiles").update({ is_admin: true, is_guest: false }).eq("id", g.id);
+    const { data: after } = await g.db.from("profiles").select("is_guest, is_admin").eq("id", g.id).single();
+    expect(after).toEqual({ is_guest: true, is_admin: false });
+  });
+
+  it("rejects bad pen names and duplicate pen names", async () => {
+    const a = await poet();
+    const b = await poet();
+    const bad = await a.db.from("profiles").update({ pen_name: "Bad Name!" }).eq("id", a.id);
+    expect(bad.error).toBeTruthy();
+    const dup = await b.db.from("profiles").update({ pen_name: a.pen }).eq("id", b.id);
+    expect(dup.error?.message).toMatch(/duplicate/);
+  });
+
+  it("cannot edit someone else's profile", async () => {
+    const a = await poet();
+    const b = await poet();
+    await b.db.from("profiles").update({ bio: "hacked" }).eq("id", a.id);
+    const { data } = await admin.from("profiles").select("bio").eq("id", a.id).single();
+    expect(data!.bio).toBeNull();
+  });
+});
+
+d("jams", () => {
+  let a: Poet, b: Poet, c: Poet;
+  beforeAll(async () => {
+    [a, b, c] = await Promise.all([poet(), poet({ guest: true }), poet()]);
+  });
+
+  it("runs a haiku from start to finish with turn rules", async () => {
+    const { data: jamId, error } = await a.db.rpc("create_jam", {
+      p_form: "haiku", p_language: "en", p_title: "Rain", p_prompt: "", p_line_count: 9, p_first_line: "monsoon on the roof",
+    });
+    expect(error).toBeNull();
+
+    const { data: jam } = await a.db.from("jams").select("line_count, status, invite_code").eq("id", jamId).single();
+    expect(jam!.line_count).toBe(3);
+
+    // Same poet can't write twice in a row
+    const twice = await a.db.rpc("add_line", { p_jam: jamId, p_body: "again" });
+    expect(twice.error?.message).toMatch(/someone else/);
+
+    // Non-members can't write
+    const outsider = await b.db.rpc("add_line", { p_jam: jamId, p_body: "sneaky" });
+    expect(outsider.error?.message).toMatch(/join/);
+
+    // Join by invite code (guests can jam)
+    const joined = await b.db.rpc("join_jam_by_code", { p_code: jam!.invite_code.toLowerCase() });
+    expect(joined.data).toBe(jamId);
+    expect((await b.db.rpc("add_line", { p_jam: jamId, p_body: "my grandmother hums" })).error).toBeNull();
+
+    // A gets notified of B's line
+    const { data: notes } = await a.db.from("notifications").select("type").eq("jam_id", jamId);
+    expect(notes!.map((n) => n.type)).toContain("jam_line");
+
+    expect((await a.db.rpc("add_line", { p_jam: jamId, p_body: "the old songs return" })).error).toBeNull();
+    const { data: done } = await a.db.from("jams").select("status, finished_at").eq("id", jamId).single();
+    expect(done!.status).toBe("finished");
+    expect(done!.finished_at).toBeTruthy();
+
+    // Everyone is told it's finished; nobody can add more or join
+    const { data: fin } = await b.db.from("notifications").select("type").eq("jam_id", jamId).eq("type", "jam_finished");
+    expect(fin).toHaveLength(1);
+    expect((await b.db.rpc("add_line", { p_jam: jamId, p_body: "extra" })).error?.message).toMatch(/finished/);
+    expect((await c.db.rpc("join_jam", { p_jam: jamId })).error?.message).toMatch(/finished/);
+  });
+
+  it("caps members at the line count and blocks direct inserts", async () => {
+    const { data: jamId } = await a.db.rpc("create_jam", { p_form: "kural", p_language: "ta", p_title: "", p_prompt: "", p_line_count: 0, p_first_line: "" });
+    expect((await b.db.rpc("join_jam", { p_jam: jamId })).error).toBeNull();
+    expect((await c.db.rpc("join_jam", { p_jam: jamId })).error?.message).toMatch(/full/);
+    const direct = await c.db.from("lines").insert({ jam_id: jamId, author_id: c.id, position: 1, body: "x" });
+    expect(direct.error).toBeTruthy();
+  });
+
+  it("lets un-onboarded or suspended poets do nothing", async () => {
+    await admin.from("profiles").update({ suspended_at: new Date().toISOString() }).eq("id", c.id);
+    const res = await c.db.rpc("create_jam", { p_form: "haiku", p_language: "en", p_title: "", p_prompt: "", p_line_count: 3, p_first_line: "" });
+    expect(res.error).toBeTruthy();
+    await admin.from("profiles").update({ suspended_at: null }).eq("id", c.id);
+  });
+});
+
+d("follows", () => {
+  it("follows public accounts instantly and private ones by request", async () => {
+    const [a, pub, priv, guest] = await Promise.all([poet(), poet(), poet({ private: true }), poet({ guest: true })]);
+
+    expect((await a.db.rpc("follow_user", { p_target: pub.id })).data).toBe("accepted");
+    expect((await a.db.rpc("follow_user", { p_target: priv.id })).data).toBe("pending");
+    expect((await guest.db.rpc("follow_user", { p_target: pub.id })).error?.message).toMatch(/Google/);
+
+    // Private profile is hidden until accepted
+    expect((await a.db.rpc("can_view_profile", { target: priv.id })).data).toBe(false);
+    const { data: req } = await priv.db.from("notifications").select("type, actor_id").eq("user_id", priv.id);
+    expect(req).toEqual([{ type: "follow_request", actor_id: a.id }]);
+
+    // Only the followee can accept
+    await a.db.from("follows").update({ status: "accepted" }).eq("follower_id", a.id).eq("followee_id", priv.id);
+    expect((await a.db.rpc("can_view_profile", { target: priv.id })).data).toBe(false);
+    await priv.db.from("follows").update({ status: "accepted" }).eq("follower_id", a.id).eq("followee_id", priv.id);
+    expect((await a.db.rpc("can_view_profile", { target: priv.id })).data).toBe(true);
+    const { data: acc } = await a.db.from("notifications").select("type").eq("actor_id", priv.id);
+    expect(acc!.map((x) => x.type)).toContain("follow_accepted");
+
+    const { data: stats } = await a.db.rpc("profile_stats", { p_user: a.id });
+    expect(stats.following).toBe(2);
+  });
+
+  it("making an account public accepts pending requests", async () => {
+    const [a, priv] = await Promise.all([poet(), poet({ private: true })]);
+    await a.db.rpc("follow_user", { p_target: priv.id });
+    await priv.db.from("profiles").update({ is_private: false }).eq("id", priv.id);
+    const { data } = await a.db.from("follows").select("status").eq("follower_id", a.id).eq("followee_id", priv.id).single();
+    expect(data!.status).toBe("accepted");
+  });
+
+  it("blocking removes follows both ways and prevents new ones", async () => {
+    const [a, b] = await Promise.all([poet(), poet()]);
+    await a.db.rpc("follow_user", { p_target: b.id });
+    await b.db.rpc("follow_user", { p_target: a.id });
+    await a.db.from("blocks").insert({ blocker_id: a.id, blocked_id: b.id });
+    const { data } = await admin.from("follows").select("*").or(`follower_id.eq.${a.id},follower_id.eq.${b.id}`);
+    expect(data).toHaveLength(0);
+    expect((await b.db.rpc("follow_user", { p_target: a.id })).error?.message).toMatch(/cannot/);
+    // B can't see A's block list
+    const { data: seen } = await b.db.from("blocks").select("*");
+    expect(seen).toHaveLength(0);
+  });
+});
+
+d("direct messages", () => {
+  it("puts strangers in requests, and lets friends chat directly", async () => {
+    const [a, b, outsider] = await Promise.all([poet(), poet(), poet()]);
+
+    const { data: conv, error } = await a.db.rpc("start_conversation", { p_target: b.id });
+    expect(error).toBeNull();
+    // Starting again reuses the chat
+    expect((await a.db.rpc("start_conversation", { p_target: b.id })).data).toBe(conv);
+
+    const { data: members } = await admin.from("conversation_members").select("user_id, status").eq("conversation_id", conv);
+    expect(members!.find((m) => m.user_id === b.id)!.status).toBe("request");
+
+    expect((await a.db.from("messages").insert({ conversation_id: conv, sender_id: a.id, body: "hello!" })).error).toBeNull();
+    // B can read but not reply until accepted
+    expect((await b.db.from("messages").select("body").eq("conversation_id", conv)).data).toEqual([{ body: "hello!" }]);
+    expect((await b.db.from("messages").insert({ conversation_id: conv, sender_id: b.id, body: "hi" })).error).toBeTruthy();
+    // B can't promote themselves to anything but accepted, and outsiders see nothing
+    await b.db.from("conversation_members").update({ status: "accepted" }).eq("conversation_id", conv).eq("user_id", b.id);
+    expect((await b.db.from("messages").insert({ conversation_id: conv, sender_id: b.id, body: "hi" })).error).toBeNull();
+    expect((await outsider.db.from("messages").select("*").eq("conversation_id", conv)).data).toEqual([]);
+    expect((await outsider.db.from("messages").insert({ conversation_id: conv, sender_id: outsider.id, body: "x" })).error).toBeTruthy();
+
+    // One unread message notification per chat
+    await a.db.from("messages").insert({ conversation_id: conv, sender_id: a.id, body: "second" });
+    const { data: notes } = await b.db.from("notifications").select("type").eq("conversation_id", conv).is("read_at", null);
+    expect(notes).toHaveLength(1);
+
+    // Blocking stops messages
+    await b.db.from("blocks").insert({ blocker_id: b.id, blocked_id: a.id });
+    expect((await a.db.from("messages").insert({ conversation_id: conv, sender_id: a.id, body: "still there?" })).error).toBeTruthy();
+  });
+
+  it("respects DM settings and guest limits", async () => {
+    const [a, closed, picky, guest] = await Promise.all([poet(), poet({ dm: "nobody" }), poet({ dm: "following" }), poet({ guest: true })]);
+    expect((await a.db.rpc("start_conversation", { p_target: closed.id })).error?.message).toMatch(/does not accept/);
+    expect((await a.db.rpc("start_conversation", { p_target: picky.id })).error?.message).toMatch(/only accepts/);
+    await picky.db.rpc("follow_user", { p_target: a.id });
+    const { data: conv } = await a.db.rpc("start_conversation", { p_target: picky.id });
+    const { data: m } = await admin.from("conversation_members").select("status").eq("conversation_id", conv).eq("user_id", picky.id).single();
+    expect(m!.status).toBe("accepted");
+    expect((await guest.db.rpc("start_conversation", { p_target: a.id })).error?.message).toMatch(/Google/);
+  });
+
+  it("lets a recipient decline a request", async () => {
+    const [a, b] = await Promise.all([poet(), poet()]);
+    const { data: conv } = await a.db.rpc("start_conversation", { p_target: b.id });
+    expect((await b.db.rpc("decline_conversation", { p_conversation: conv })).error).toBeNull();
+    const { data } = await admin.from("conversations").select("id").eq("id", conv);
+    expect(data).toHaveLength(0);
+  });
+});
+
+d("reports, admin and account deletion", () => {
+  it("only admins see others' reports and can remove lines", async () => {
+    const [a, b, mod] = await Promise.all([poet(), poet(), poet()]);
+    await admin.from("profiles").update({ is_admin: true }).eq("id", mod.id);
+    const { data: jamId } = await a.db.rpc("create_jam", { p_form: "free", p_language: "en", p_title: "", p_prompt: "", p_line_count: 4, p_first_line: "a rude line" });
+    const { data: line } = await a.db.from("lines").select("id").eq("jam_id", jamId).single();
+
+    expect((await b.db.from("reports").insert({ reporter_id: b.id, target_type: "line", target_id: line!.id, reason: "rude" })).error).toBeNull();
+    expect((await a.db.from("reports").select("*")).data).toEqual([]);
+    expect((await mod.db.from("reports").select("id").eq("target_id", line!.id)).data).toHaveLength(1);
+
+    expect((await b.db.rpc("admin_remove_line", { p_line: line!.id })).error).toBeTruthy();
+    expect((await mod.db.rpc("admin_remove_line", { p_line: line!.id })).error).toBeNull();
+    const { data: after } = await a.db.from("lines").select("body").eq("id", line!.id).single();
+    expect(after!.body).toBe("[removed by moderator]");
+
+    // Admin can suspend
+    expect((await mod.db.from("profiles").update({ suspended_at: new Date().toISOString() }).eq("id", a.id)).error).toBeNull();
+    const { data: susp } = await admin.from("profiles").select("suspended_at").eq("id", a.id).single();
+    expect(susp!.suspended_at).toBeTruthy();
+  });
+
+  it("deletes an account but keeps shared poems", async () => {
+    const [a, b] = await Promise.all([poet(), poet()]);
+    const { data: jamId } = await a.db.rpc("create_jam", { p_form: "free", p_language: "en", p_title: "", p_prompt: "", p_line_count: 2, p_first_line: "first" });
+    await b.db.rpc("join_jam", { p_jam: jamId });
+    await b.db.rpc("add_line", { p_jam: jamId, p_body: "second" });
+    expect((await a.db.rpc("delete_my_account")).error).toBeNull();
+    expect((await admin.from("profiles").select("id").eq("id", a.id)).data).toHaveLength(0);
+    const { data: lines } = await b.db.from("lines").select("author_id, body").eq("jam_id", jamId).order("position");
+    expect(lines).toEqual([
+      { author_id: null, body: "first" },
+      { author_id: b.id, body: "second" },
+    ]);
+  });
+});

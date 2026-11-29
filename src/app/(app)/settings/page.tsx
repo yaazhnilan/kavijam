@@ -1,0 +1,180 @@
+import Link from "next/link";
+import { requireProfile } from "@/lib/session";
+import { FORMS, LANGUAGES } from "@/lib/forms";
+import { deleteAccount, updatePrivacy, updateProfile } from "@/app/actions/profile";
+import { linkGoogle, signOut } from "@/app/actions/auth";
+import { unblock } from "@/app/actions/social";
+import { SubmitButton } from "@/components/SubmitButton";
+import { PeopleList } from "@/components/PeopleList";
+import { Avatar } from "@/components/Avatar";
+import type { MiniProfile } from "@/lib/types";
+
+export const metadata = { title: "Settings" };
+
+function Section({ title, children, id }: { title: string; children: React.ReactNode; id?: string }) {
+  return (
+    <section id={id} className="card space-y-4 p-4 sm:p-6">
+      <h2 className="font-serif text-xl font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export default async function Settings() {
+  const { supabase, profile: p } = await requireProfile();
+  const [{ data: blockedRows }, { count: pendingCount }] = await Promise.all([
+    supabase.from("blocks").select("blocked:profiles!blocks_blocked_id_fkey(id, pen_name, display_name, avatar_url)").eq("blocker_id", p.id),
+    supabase.from("follows").select("follower_id", { count: "exact", head: true }).eq("followee_id", p.id).eq("status", "pending"),
+  ]);
+  const blocked = (blockedRows ?? []).map((r) => r.blocked as unknown as MiniProfile);
+
+  return (
+    <div className="space-y-6">
+      <h1 className="font-serif text-2xl font-semibold">Settings</h1>
+
+      <Section title="Profile" id="profile">
+        <form action={updateProfile} className="space-y-4" encType="multipart/form-data">
+          <div className="flex items-center gap-4">
+            <Avatar profile={p} size={64} />
+            <div className="min-w-0 flex-1 space-y-1">
+              <label className="label" htmlFor="avatar">Profile photo</label>
+              <input id="avatar" name="avatar" type="file" accept="image/png,image/jpeg,image/webp" className="block w-full min-w-0 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-paper-2 file:px-3 file:py-1.5 file:font-semibold file:text-ink" />
+              {p.avatar_url && (
+                <label className="flex items-center gap-2 text-xs text-muted"><input type="checkbox" name="remove_avatar" /> Remove photo</label>
+              )}
+            </div>
+          </div>
+          <div className="space-y-1">
+            <label className="label" htmlFor="cover">Cover image</label>
+            <input id="cover" name="cover" type="file" accept="image/png,image/jpeg,image/webp" className="block w-full min-w-0 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-paper-2 file:px-3 file:py-1.5 file:font-semibold file:text-ink" />
+            {p.cover_url && (
+              <label className="flex items-center gap-2 text-xs text-muted"><input type="checkbox" name="remove_cover" /> Remove cover</label>
+            )}
+            <p className="text-xs text-muted">PNG, JPEG or WebP, up to 2 MB.</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="label" htmlFor="pen_name">Pen name</label>
+              <input id="pen_name" name="pen_name" className="field" defaultValue={p.pen_name} required pattern="[a-z0-9_]{3,20}" maxLength={20} autoCapitalize="none" />
+            </div>
+            <div>
+              <label className="label" htmlFor="display_name">Display name</label>
+              <input id="display_name" name="display_name" className="field" defaultValue={p.display_name ?? ""} maxLength={50} />
+            </div>
+          </div>
+          <div>
+            <label className="label" htmlFor="bio">Bio</label>
+            <textarea id="bio" name="bio" className="field" rows={3} maxLength={160} defaultValue={p.bio ?? ""} placeholder="A line about you, up to 160 characters" />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="label" htmlFor="city">City</label>
+              <input id="city" name="city" className="field" maxLength={60} defaultValue={p.city ?? ""} placeholder="Chennai" />
+            </div>
+            <div>
+              <label className="label" htmlFor="link_url">Link</label>
+              <input id="link_url" name="link_url" className="field" maxLength={200} defaultValue={p.link_url ?? ""} placeholder="https://…" inputMode="url" />
+            </div>
+          </div>
+          <fieldset>
+            <legend className="label">Languages I write in</legend>
+            <div className="flex flex-wrap gap-3 text-sm">
+              {Object.entries(LANGUAGES).filter(([id]) => id !== "mixed").map(([id, name]) => (
+                <label key={id} className="flex items-center gap-2">
+                  <input type="checkbox" name="languages" value={id} defaultChecked={p.languages.includes(id)} /> {name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend className="label">Favourite forms</legend>
+            <div className="flex flex-wrap gap-3 text-sm">
+              {Object.values(FORMS).map((f) => (
+                <label key={f.id} className="flex items-center gap-2">
+                  <input type="checkbox" name="favourite_forms" value={f.id} defaultChecked={p.favourite_forms.includes(f.id)} /> {f.name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <p className="text-xs text-muted">Pin up to 3 poems from the Pin button on any finished poem you wrote in.</p>
+          <SubmitButton pendingText="Saving…">Save profile</SubmitButton>
+        </form>
+      </Section>
+
+      <Section title="Privacy" id="privacy">
+        <form action={updatePrivacy} className="space-y-4">
+          <label className="flex items-start gap-3">
+            <input type="checkbox" name="is_private" defaultChecked={p.is_private} className="mt-1" />
+            <span>
+              <span className="block font-medium">Private account</span>
+              <span className="block text-sm text-muted">People must request to follow you before they see your poems and lists. Turning this off accepts pending requests.</span>
+            </span>
+          </label>
+          <fieldset className="space-y-2">
+            <legend className="font-medium">Who can message you</legend>
+            {[
+              ["everyone", "Everyone", "People you don't follow land in your message requests."],
+              ["following", "Only people I follow", ""],
+              ["nobody", "No one", ""],
+            ].map(([value, label, hint]) => (
+              <label key={value} className="flex items-start gap-3 text-sm">
+                <input type="radio" name="dm_policy" value={value} defaultChecked={p.dm_policy === value} className="mt-1" />
+                <span>
+                  {label}
+                  {hint && <span className="block text-muted">{hint}</span>}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          <SubmitButton pendingText="Saving…">Save privacy</SubmitButton>
+        </form>
+        <Link href="/requests" className="block text-sm underline">
+          Follow requests{pendingCount ? ` (${pendingCount})` : ""}
+        </Link>
+      </Section>
+
+      <Section title="Blocked poets" id="blocked">
+        <PeopleList
+          people={blocked}
+          empty="You haven't blocked anyone."
+          action={(b) => (
+            <form action={unblock}>
+              <input type="hidden" name="user_id" value={b.id} />
+              <SubmitButton className="btn btn-ghost px-3 py-1 text-sm">Unblock</SubmitButton>
+            </form>
+          )}
+        />
+      </Section>
+
+      <Section title="Account" id="account">
+        {p.is_guest && (
+          <div className="space-y-2 rounded-xl bg-paper-2 p-3">
+            <p className="text-sm">You&apos;re a guest. Link a Google account to keep your poems, follow poets and send messages.</p>
+            <form action={linkGoogle}>
+              <SubmitButton className="btn btn-ink" pendingText="Opening Google…">Link Google account</SubmitButton>
+            </form>
+          </div>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <a href="/api/export" className="btn btn-ghost" download>Download my data</a>
+          <form action={signOut}>
+            <SubmitButton className="btn btn-ghost">Sign out</SubmitButton>
+          </form>
+          {p.is_admin && <Link href="/admin" className="btn btn-ghost">Admin</Link>}
+        </div>
+        <details className="space-y-3">
+          <summary className="cursor-pointer text-sm text-danger">Delete my account</summary>
+          <form action={deleteAccount} className="mt-3 space-y-2">
+            <p className="text-sm text-ink-soft">This removes your profile, follows and messages. Lines you wrote in shared poems stay, credited to &quot;former poet&quot;. This can&apos;t be undone.</p>
+            <label className="label" htmlFor="confirm">Type your pen name ({p.pen_name}) to confirm</label>
+            <input id="confirm" name="confirm" className="field" autoComplete="off" required />
+            <SubmitButton className="btn btn-danger" pendingText="Deleting…">Delete account forever</SubmitButton>
+          </form>
+        </details>
+        <p className="text-xs text-muted">
+          <Link href="/privacy" className="underline">Privacy policy</Link> · <Link href="/terms" className="underline">Terms</Link>
+        </p>
+      </Section>
+    </div>
+  );
+}

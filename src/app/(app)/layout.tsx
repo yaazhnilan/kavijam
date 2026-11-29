@@ -1,0 +1,69 @@
+import Link from "next/link";
+import { requireProfile } from "@/lib/session";
+import { Wordmark } from "@/components/Logo";
+import { Avatar } from "@/components/Avatar";
+import { NavLinks } from "@/components/NavLinks";
+import { NotificationBadge, UnreadProvider } from "@/components/UnreadProvider";
+
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const { supabase, profile } = await requireProfile();
+
+  const [{ count: unreadNotifications }, { data: memberships }] = await Promise.all([
+    supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", profile.id).is("read_at", null).neq("type", "message"),
+    supabase.from("conversation_members").select("last_read_at, status, conversations(last_message_at)").eq("user_id", profile.id),
+  ]);
+
+  const unreadChats = (memberships ?? []).filter((m) => {
+    const conv = m.conversations as unknown as { last_message_at: string } | null;
+    return conv && new Date(conv.last_message_at) > new Date(m.last_read_at);
+  }).length;
+
+  return (
+    <UnreadProvider meId={profile.id} initial={{ notifications: unreadNotifications ?? 0, chats: unreadChats }}>
+      <div className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-rule bg-paper/90 px-4 py-3 backdrop-blur">
+          <Link href="/feed" aria-label="Kavijam home">
+            <Wordmark />
+          </Link>
+          <nav className="ml-auto hidden items-center gap-1 sm:flex">
+            <NavLinks variant="top" penName={profile.pen_name} />
+          </nav>
+          <Link href="/notifications" className="relative ml-auto rounded-full p-2 hover:bg-paper-2 sm:ml-0" aria-label="Notifications">
+            <BellIcon />
+            <NotificationBadge />
+          </Link>
+          <Link href={`/u/${profile.pen_name}`} aria-label="Your profile" className="hidden sm:block">
+            <Avatar profile={profile} size={32} />
+          </Link>
+        </header>
+
+        {profile.suspended_at && (
+          <p className="bg-danger/10 px-4 py-2 text-sm text-danger">Your account is suspended. You can read, but not write, follow or message.</p>
+        )}
+        {profile.is_guest && !profile.suspended_at && (
+          <p className="border-b border-rule bg-paper-2 px-4 py-2 text-sm text-ink-soft">
+            You&apos;re playing as a guest.{" "}
+            <Link href="/settings" className="font-semibold text-ink underline">Link Google</Link> to follow poets, send messages and keep your poems.
+          </p>
+        )}
+
+        <main className="flex-1 px-4 pb-28 pt-4 sm:pb-10">{children}</main>
+
+        <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
+          <div className="mx-auto flex max-w-2xl items-stretch justify-around">
+            <NavLinks variant="bottom" penName={profile.pen_name} />
+          </div>
+        </nav>
+      </div>
+    </UnreadProvider>
+  );
+}
+
+function BellIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+    </svg>
+  );
+}
