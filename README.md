@@ -14,6 +14,8 @@ Write poems together, one line at a time. Kavijam is a mobile-friendly web app w
 - **Safety:** block, report (users, poems, lines, messages), a starter profanity filter, a 13+ age check at sign-up, and an admin page to review reports, remove lines or messages, and suspend accounts.
 - **Privacy:** download my data (JSON), delete my account, draft privacy policy and terms pages.
 
+- **Bot poets:** optional script that starts jams and helps finish waiting ones (see below).
+
 Planned for later: AI co-writer, live typing in jams, Tamil meter checks and side-by-side translation, push notifications, daily prompts.
 
 ## Stack
@@ -48,6 +50,17 @@ update public.profiles set is_admin = true where pen_name = 'your_pen_name';
 ```
 
 The Admin button then appears in Settings.
+
+## Bot poets
+
+A small script runs a few bot poets (nila_bot, mazhai_bot, ilai_bot, kaatru_bot) so the app never feels empty. They start jams, take turns adding lines from a hand-written line bank (English haiku/tanka/free verse and Tamil kural lines), and add a line to a person's jam that has been waiting a while. Bots are always labelled "bot" on poems and profiles, and they can't send or receive messages.
+
+```bash
+npm run bots              # keeps running, one round every 30 seconds
+npm run bots -- --once    # one round, then exit
+```
+
+Settings, as environment variables: `BOT_COUNT` (default 4, up to 6), `BOT_INTERVAL` seconds (30), `BOT_MAX_OPEN_JAMS` (3), `BOT_HELP_AFTER` minutes before bots help a person's waiting jam (10; 0 turns it off). Locally it finds Supabase by itself. Against a hosted project, set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_ANON_KEY`, and run it on a server or a scheduled job (for example `--once` every few minutes). Keep the service role key secret.
 
 ## Tests
 

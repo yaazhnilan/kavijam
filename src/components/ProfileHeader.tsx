@@ -13,7 +13,7 @@ type Ctx = Awaited<ReturnType<typeof loadProfileContext>>;
 export function ProfileHeader({ ctx }: { ctx: Ctx }) {
   const { target: p, isMe, stats, followStatus, followsMe, iBlocked, canView } = ctx;
   const friends = followStatus === "accepted" && followsMe;
-  const canMessage = !isMe && !iBlocked && p.dm_policy !== "nobody" && (p.dm_policy === "everyone" || followsMe);
+  const canMessage = !isMe && !iBlocked && !p.is_bot && p.dm_policy !== "nobody" && (p.dm_policy === "everyone" || followsMe);
 
   return (
     <section className="space-y-4">
@@ -69,6 +69,7 @@ export function ProfileHeader({ ctx }: { ctx: Ctx }) {
           <h1 className="font-serif text-2xl font-semibold">{p.display_name || p.pen_name}</h1>
           <p className="text-sm text-muted">
             @{p.pen_name}
+            {p.is_bot && " · bot account"}
             {p.is_private && " · private account"}
             {followsMe && !isMe && " · follows you"}
           </p>

@@ -13,12 +13,13 @@ export type Profile = {
   is_private: boolean;
   dm_policy: "everyone" | "following" | "nobody";
   is_admin: boolean;
+  is_bot: boolean;
   onboarded_at: string | null;
   suspended_at: string | null;
   created_at: string;
 };
 
-export type MiniProfile = Pick<Profile, "id" | "pen_name" | "display_name" | "avatar_url">;
+export type MiniProfile = Pick<Profile, "id" | "pen_name" | "display_name" | "avatar_url"> & { is_bot?: boolean };
 
 export type Line = {
   id: string;

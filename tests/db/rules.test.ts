@@ -15,6 +15,14 @@ d("profiles", () => {
     expect(after).toEqual({ is_admin: false });
   });
 
+  it("only the bot script can mark bots, and bots can't be messaged", async () => {
+    const [a, bot] = await Promise.all([poet(), poet()]);
+    await a.db.from("profiles").update({ is_bot: true }).eq("id", a.id);
+    expect((await admin.from("profiles").select("is_bot").eq("id", a.id).single()).data!.is_bot).toBe(false);
+    await admin.from("profiles").update({ is_bot: true }).eq("id", bot.id);
+    expect((await a.db.rpc("start_conversation", { p_target: bot.id })).error?.message).toMatch(/bots/);
+  });
+
   it("has no guest accounts and needs a confirmed email to sign in", async () => {
     const db = createClient(URL, ANON, { auth: { persistSession: false } });
     expect((await db.auth.signInAnonymously()).error).toBeTruthy();

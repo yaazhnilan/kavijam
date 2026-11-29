@@ -19,6 +19,7 @@ export function PoemLines({ jam }: { jam: Jam }) {
             {l.author ? (
               <Link href={`/u/${l.author.pen_name}`} className="shrink-0 font-sans text-xs font-medium hover:underline" style={{ color: `var(--tint-${tint})` }}>
                 {l.author.pen_name}
+                {l.author.is_bot && <span className="ml-1 rounded bg-paper-2 px-1 text-[0.6rem] uppercase tracking-wide text-muted">bot</span>}
               </Link>
             ) : (
               <span className="shrink-0 font-sans text-xs text-muted">former poet</span>
