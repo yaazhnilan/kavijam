@@ -10,6 +10,7 @@ import { Avatar } from "@/components/Avatar";
 import type { MiniProfile } from "@/lib/types";
 
 import { InstallCard } from "@/components/InstallApp";
+import { PushToggle } from "@/components/PushToggle";
 
 export const metadata = { title: "Settings" };
 
@@ -151,6 +152,7 @@ export default async function Settings() {
       <Section title="App" id="app">
         <p className="text-sm text-ink-soft">Install Kavijam on your phone to open it from your home screen, full screen, like any other app.</p>
         <InstallCard />
+        <PushToggle />
       </Section>
 
       <Section title="Account" id="account">

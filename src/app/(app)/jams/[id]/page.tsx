@@ -14,6 +14,7 @@ import { Avatar } from "@/components/Avatar";
 import { ReportForm } from "@/components/ReportForm";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Comments } from "@/components/Comments";
+import { LiveTyping } from "@/components/LiveTyping";
 import type { Comment, Jam, MiniProfile } from "@/lib/types";
 
 export default async function JamPage({ params }: { params: Promise<{ id: string }> }) {
@@ -90,10 +91,11 @@ export default async function JamPage({ params }: { params: Promise<{ id: string
             {jam.lines.length} of {jam.line_count} lines written.{" "}
             {form.pattern ? `Line ${nextPosition} should have about ${targetFor(jam.form, nextPosition)} ${form.unit}.` : ""}
           </p>
+          <LiveTyping jamId={jam.id} meId={profile.id} mePen={profile.pen_name} />
           {myTurn && (
             <form action={addLine}>
               <input type="hidden" name="jam_id" value={jam.id} />
-              <LineComposer form={jam.form} position={nextPosition} placeholder={jam.lines.length ? "Write the next line…" : "Write the first line…"} />
+              <LineComposer live={{ jamId: jam.id, id: profile.id, pen: profile.pen_name }} form={jam.form} position={nextPosition} placeholder={jam.lines.length ? "Write the next line…" : "Write the first line…"} />
             </form>
           )}
           {isMember && !myTurn && <p className="font-serif text-ink-soft">You wrote the last line. Waiting for another poet…</p>}

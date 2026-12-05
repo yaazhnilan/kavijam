@@ -182,3 +182,31 @@ test("readers find a poem by search and talk about it in comments, live", async 
   await expect(meera.getByText("the shells line gives me chills")).toBeVisible();
   await expect(arun.getByText("the shells line gives me chills")).toBeVisible({ timeout: 15_000 });
 });
+
+test("poets see each other's line as it's being typed", async ({ browser }) => {
+  const id = Date.now().toString(36).slice(-6);
+  const { page: meera } = await signUpPoet(browser, `mt_${id}`);
+  const { page: arun } = await signUpPoet(browser, `at_${id}`);
+
+  await meera.goto("/jams/new");
+  await meera.getByPlaceholder("Open the poem…").fill("monsoon on the roof");
+  await meera.getByRole("button", { name: "Start the jam" }).click();
+  await meera.waitForURL(/\/jams\/[0-9a-f-]{36}$/);
+  const code = (await meera.getByLabel("Invite code").textContent())!.trim();
+
+  await arun.goto("/jams");
+  await arun.getByLabel("Have an invite code?").fill(code);
+  await arun.getByRole("button", { name: "Join", exact: true }).click();
+  await arun.waitForURL(/\/jams\/[0-9a-f-]{36}$/);
+
+  // Both have the jam open
+  await expect(meera.getByText(`Here now: at_${id}`)).toBeVisible({ timeout: 15_000 });
+
+  await arun.getByPlaceholder("Write the next line…").pressSequentially("my grandmother hums", { delay: 30 });
+  await expect(meera.getByText(`at_${id} is writing…`)).toBeVisible({ timeout: 10_000 });
+  await expect(meera.getByText("my grandmother hums")).toBeVisible();
+
+  // Clearing the draft removes it
+  await arun.getByPlaceholder("Write the next line…").fill("");
+  await expect(meera.getByText(`at_${id} is writing…`)).toBeHidden({ timeout: 10_000 });
+});

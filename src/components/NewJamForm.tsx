@@ -7,7 +7,7 @@ import { createJam } from "@/app/actions/jams";
 import { LineComposer } from "./LineComposer";
 import { SubmitButton } from "./SubmitButton";
 
-export function NewJamForm() {
+export function NewJamForm({ prompt = "" }: { prompt?: string }) {
   const [form, setForm] = useState<FormId>("haiku");
   const [language, setLanguage] = useState("en");
   return (
@@ -17,15 +17,26 @@ export function NewJamForm() {
         <div className="grid grid-cols-2 gap-2">
           {Object.values(FORMS).map((f) => (
             <label key={f.id} className={`card cursor-pointer p-3 ${form === f.id ? "outline-2 outline-marigold" : ""}`}>
-              <input type="radio" name="form" value={f.id} checked={form === f.id} onChange={() => { setForm(f.id); if (f.id === "kural") setLanguage("ta"); }} className="sr-only" />
+              <input type="radio" name="form" value={f.id} checked={form === f.id} onChange={() => { setForm(f.id); if (f.defaultLanguage) setLanguage(f.defaultLanguage); }} className="sr-only" />
               <span className="block font-serif font-semibold">
-                {f.name} {f.tamilName && <span className="font-normal text-ink-soft">{f.tamilName}</span>}
+                {f.name} {f.nativeName && <span className="font-normal text-ink-soft">{f.nativeName}</span>}
               </span>
               <span className="block text-xs text-muted">{f.description}</span>
             </label>
           ))}
         </div>
       </fieldset>
+
+      {form === "ghazal" && (
+        <div>
+          <label className="label" htmlFor="line_count">Number of couplets</label>
+          <select id="line_count" name="line_count" defaultValue={10} className="field w-40">
+            {FORMS.ghazal.lineChoices!.map((n) => (
+              <option key={n} value={n}>{n / 2} couplets ({n} lines)</option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {form === "free" && (
         <div>
@@ -49,7 +60,7 @@ export function NewJamForm() {
       </div>
       <div>
         <label className="label" htmlFor="prompt">Prompt for others (optional)</label>
-        <input id="prompt" name="prompt" maxLength={140} className="field" placeholder="Write about a sound from your childhood" />
+        <input id="prompt" name="prompt" maxLength={140} defaultValue={prompt} className="field" placeholder="Write about a sound from your childhood" />
       </div>
       <div>
         <span className="label">Your first line (optional)</span>

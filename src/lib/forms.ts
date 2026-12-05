@@ -3,12 +3,20 @@ import type { FormId } from "./types";
 export type FormDef = {
   id: FormId;
   name: string;
-  tamilName?: string;
+  /** The form's name in its own script. */
+  nativeName?: string;
   description: string;
+  /** Fixed number of lines, or null when the starter chooses. */
   lines: number | null;
-  /** Target syllables per line (English) or seers per line (Tamil kural). */
+  /** Target units per line. */
   pattern?: number[];
-  unit: "syllables" | "seers" | null;
+  unit: "syllables" | "seers" | "matras" | null;
+  /** Language picked by default when someone chooses this form. */
+  defaultLanguage?: string;
+  /** Written in two-line couplets (shown with a gap after each pair). */
+  couplets?: boolean;
+  /** For forms where the starter picks the length: allowed line counts. */
+  lineChoices?: number[];
 };
 
 export const FORMS: Record<FormId, FormDef> = {
@@ -31,11 +39,55 @@ export const FORMS: Record<FormId, FormDef> = {
   kural: {
     id: "kural",
     name: "Kural",
-    tamilName: "குறள்",
+    nativeName: "குறள்",
     description: "Two lines: four seers (words) then three, in the style of the Thirukkural.",
     lines: 2,
     pattern: [4, 3],
     unit: "seers",
+    defaultLanguage: "ta",
+    couplets: true,
+  },
+  doha: {
+    id: "doha",
+    name: "Doha",
+    nativeName: "दोहा",
+    description: "A couplet of two lines, each 24 matras (13 + 11), as in Kabir and Tulsidas.",
+    lines: 2,
+    pattern: [24, 24],
+    unit: "matras",
+    defaultLanguage: "hi",
+    couplets: true,
+  },
+  sher: {
+    id: "sher",
+    name: "Sher",
+    nativeName: "شعر",
+    description: "A single couplet: two lines that make one complete thought.",
+    lines: 2,
+    unit: null,
+    defaultLanguage: "ur",
+    couplets: true,
+  },
+  ghazal: {
+    id: "ghazal",
+    name: "Ghazal",
+    nativeName: "غزل",
+    description: "Three to six couplets sharing a refrain. Each couplet stands on its own.",
+    lines: null,
+    lineChoices: [6, 8, 10, 12],
+    unit: null,
+    defaultLanguage: "ur",
+    couplets: true,
+  },
+  shloka: {
+    id: "shloka",
+    name: "Shloka",
+    nativeName: "श्लोक",
+    description: "Four quarters of 8 syllables each (anushtubh), the verse of the epics.",
+    lines: 4,
+    pattern: [8, 8, 8, 8],
+    unit: "syllables",
+    defaultLanguage: "sa",
   },
   free: {
     id: "free",
@@ -116,8 +168,47 @@ export function countAksharas(word: string): number {
   return Math.max(1, n);
 }
 
+const DEV_CONSONANT = /[\u0915-\u0939\u0958-\u095F]/;
+const DEV_SHORT_VOWEL = /[\u0905\u0907\u0909\u090B\u090C]/;
+const DEV_LONG_VOWEL = /[\u0906\u0908\u090A\u090D-\u0914]/;
+const DEV_SHORT_SIGN = /[\u093F\u0941\u0943\u0962]/;
+const DEV_LONG_SIGN = /[\u093E\u0940\u0942\u0944\u0945-\u094C]/;
+
 /**
- * Seers (kural) are counted as words. Syllables are counted per word:
+ * Matras (morae) in one Devanagari word, for the doha: a short syllable
+ * (laghu) is 1, a long one (guru) is 2. A syllable is long if its vowel is
+ * long, if it carries anusvara or visarga, or if a consonant cluster follows.
+ */
+export function countMatras(word: string): number {
+  const chars = [...word];
+  const syl: number[] = [];
+  for (let i = 0; i < chars.length; i++) {
+    const c = chars[i];
+    if (DEV_CONSONANT.test(c)) {
+      let j = i + 1;
+      if (chars[j] === "\u093C") j++; // nukta
+      if (chars[j] === "\u094D") {
+        // Half consonant: closes the previous syllable, making it long.
+        if (syl.length) syl[syl.length - 1] = 2;
+        i = j;
+        continue;
+      }
+      const sign = chars[j] ?? "";
+      if (DEV_LONG_SIGN.test(sign)) { syl.push(2); i = j; }
+      else if (DEV_SHORT_SIGN.test(sign)) { syl.push(1); i = j; }
+      else { syl.push(1); i = j - 1; }
+    } else if (DEV_LONG_VOWEL.test(c)) syl.push(2);
+    else if (DEV_SHORT_VOWEL.test(c)) syl.push(1);
+    else if ((c === "\u0902" || c === "\u0903") && syl.length) syl[syl.length - 1] = 2;
+  }
+  return syl.reduce((a, b) => a + b, 0);
+}
+
+const DEVANAGARI = /[\u0900-\u097F]/;
+
+/**
+ * Seers (kural) are counted as words. Matras (doha) are counted for
+ * Devanagari; other scripts fall back to syllables. Syllables are counted per word:
  * English by vowel groups, Indian scripts by aksharas, and anything else
  * (for example Urdu, Kashmiri or Sindhi, whose short vowels aren't written)
  * as one per word. All of these are estimates.
@@ -126,6 +217,7 @@ export function countUnits(text: string, unit: FormDef["unit"]): number {
   const words = text.trim().split(/\s+/).filter(Boolean);
   if (unit === "seers") return words.length;
   return words.reduce((sum, w) => {
+    if (unit === "matras" && DEVANAGARI.test(w)) return sum + countMatras(w);
     if (BRAHMIC.test(w)) return sum + countAksharas(w);
     if (LATIN.test(w)) return sum + countWordSyllables(w);
     return sum + (/\p{L}/u.test(w) ? 1 : 0);

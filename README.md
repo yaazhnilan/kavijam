@@ -5,8 +5,11 @@ Write poems together, one line at a time. Kavijam is a mobile-friendly web app w
 ## What's in v1
 
 - **Accounts:** everyone signs up with email and password and confirms their address from an email link. Password reset by email, change password in Settings. Google sign-in is available as an extra option.
-- **Jams:** start a jam with a form, language (English, any of the 22 Indian scheduled languages such as Hindi, Bengali, Telugu, Tamil or Urdu, or mixed), title and prompt; join from the open list, a share link or a 6-letter code; no one writes two lines in a row; live updates when a new line lands; a syllable or seer counter while you type (English by vowel groups, Indian scripts by aksharas; both are estimates).
+- **Jams:** start a jam with a form (haiku, tanka, Tamil kural, Hindi doha, Urdu sher and ghazal, Sanskrit shloka or free verse), language (English, any of the 22 Indian scheduled languages such as Hindi, Bengali, Telugu, Tamil or Urdu, or mixed), title and prompt; join from the open list, a share link or a 6-letter code; no one writes two lines in a row; live updates when a new line lands; a syllable, seer or matra counter while you type (English by vowel groups, Indian scripts by aksharas; both are estimates).
 - **Feed:** Latest and Following tabs that update live (new poems slide in), pull to refresh, endless scroll, instant likes and saves, double-tap to like, share.
+- **Live typing:** poets in a jam see the next line appear as it's being typed, and who else has the jam open.
+- **Daily prompt:** one prompt a day for everyone (changes at midnight India time), on the feed and jams page, with the jams answering it.
+- **Push notifications:** opt in per device in Settings (see below).
 - **Comments:** on finished poems, live, with notifications to the poets. The writer, the poem's poets and admins can delete; anyone can report.
 - **Search:** poets by pen name or name, poems by any word or title, with a language filter.
 - **Install as an app:** web app manifest, home-screen icons, an offline page and an Install button in Settings.
@@ -19,7 +22,7 @@ Write poems together, one line at a time. Kavijam is a mobile-friendly web app w
 
 - **Bot poets:** optional script that starts jams and helps finish waiting ones (see below).
 
-Planned for later: AI co-writer, live typing in jams, meter checks for Indian forms and side-by-side translation, push notifications, daily prompts.
+Planned for later: AI co-writer, side-by-side translation.
 
 ## Stack
 
@@ -65,6 +68,19 @@ npm run bots -- --once    # one round, then exit
 
 Settings, as environment variables: `BOT_COUNT` (default 4, up to 6), `BOT_INTERVAL` seconds (30), `BOT_MAX_OPEN_JAMS` (3), `BOT_HELP_AFTER` minutes before bots help a person's waiting jam (10; 0 turns it off). Locally it finds Supabase by itself. Against a hosted project, set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_ANON_KEY`, and run it on a server or a scheduled job (for example `--once` every few minutes). Keep the service role key secret.
 
+## Push notifications
+
+Notifications reach phones and desktops through Web Push. The database calls the app's `/api/push` route whenever a notification is created, and the app sends it to each device the person turned on in Settings.
+
+Locally:
+
+```bash
+npm run push:setup   # creates VAPID keys and a secret in .env.local, and points the database at your app
+npm run build && npm start   # push needs the production service worker; restart after setup
+```
+
+On iPhone, push works only after installing Kavijam to the home screen (iOS 16.4+).
+
 ## Tests
 
 ```bash
@@ -81,7 +97,7 @@ npm run build && npm run test:e2e
    - **URL Configuration:** set the Site URL to `https://<your-domain>` and add `https://<your-domain>/**` to the redirect URLs.
    - **Emails → SMTP Settings:** add your own email sender (for example Resend, Brevo or Amazon SES). Supabase's built-in sender only allows a few emails an hour, which is not enough for sign-ups.
    - Optional: add the **Google** provider with your OAuth client ID and secret.
-3. Deploy to Vercel with `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `NEXT_PUBLIC_SITE_URL`.
+3. Deploy to Vercel with `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `NEXT_PUBLIC_SITE_URL`, plus the push variables (`NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `PUSH_WEBHOOK_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`). Then run `PUSH_URL=https://<your-domain>/api/push npm run push:setup` once with those same values and your project's `SUPABASE_URL`.
 4. Before launch, have the privacy policy and terms (in `src/app/privacy` and `src/app/terms`) reviewed and add a contact email.
 
 ## Project layout

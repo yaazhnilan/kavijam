@@ -155,7 +155,7 @@ export function PoemCard({
       <header className="relative flex items-center gap-2 px-5 pt-5 text-[0.72rem] font-medium">
         <span className="rounded-full bg-white/15 px-2.5 py-1 backdrop-blur-sm">
           {form.name}
-          {form.tamilName ? ` · ${form.tamilName}` : ""}
+          {form.nativeName ? ` · ${form.nativeName}` : ""}
         </span>
         {jam.language !== "en" && <span className="rounded-full bg-white/15 px-2.5 py-1 backdrop-blur-sm">{LANGUAGES[jam.language]}</span>}
         <span className="ml-auto text-white/70" suppressHydrationWarning>
@@ -168,7 +168,7 @@ export function PoemCard({
         {jam.prompt && <p className="mt-1 text-sm italic text-white/70">{jam.prompt}</p>}
         <ol className="mx-auto mt-5 max-w-md space-y-3 font-serif">
           {jam.lines.map((l) => (
-            <li key={l.id}>
+            <li key={l.id} className={form.couplets && l.position % 2 === 0 && l.position < jam.line_count ? "pb-4" : ""}>
               <p dir="auto" className="text-[1.2rem] leading-snug">{l.body}</p>
               <p className="mt-0.5 font-sans text-[0.68rem] tracking-wide text-white/60">
                 {l.author ? `${l.author.pen_name}${l.author.is_bot ? " · bot" : ""}` : "former poet"}

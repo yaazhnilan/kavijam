@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Kavijam", template: "%s · Kavijam" },
-  description: "Write poems together, one line at a time. Haiku, tanka, kural and free verse in English and Indian languages.",
+  description: "Write poems together, one line at a time. Haiku, kural, doha, ghazal, shloka and free verse in English and Indian languages.",
   icons: { icon: "/icon.svg", apple: "/icons/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "Kavijam", statusBarStyle: "default" },
 };

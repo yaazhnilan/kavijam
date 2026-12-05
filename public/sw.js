@@ -1,7 +1,7 @@
 // Kavijam service worker: makes the app installable and shows a friendly page when offline.
 // Pages and data always come from the network (so poems are never stale); only the
 // offline page, icons and static build files are cached.
-const CACHE = "kavijam-v1";
+const CACHE = "kavijam-v2";
 const OFFLINE_URL = "/offline";
 const PRECACHE = [OFFLINE_URL, "/icon.svg", "/icons/icon-192.png"];
 
@@ -43,4 +43,39 @@ self.addEventListener("fetch", (event) => {
       ),
     );
   }
+});
+
+// Push notifications from Kavijam.
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data && event.data.text() };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "Kavijam", {
+      body: data.body || "",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      tag: data.tag,
+      renotify: !!data.tag,
+      data: { url: data.url || "/notifications" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || "/notifications", self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
+      const open = wins.find((w) => new URL(w.url).origin === self.location.origin);
+      if (open) {
+        open.focus();
+        return open.navigate(url);
+      }
+      return self.clients.openWindow(url);
+    }),
+  );
 });

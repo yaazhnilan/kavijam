@@ -339,3 +339,31 @@ d("rate limits", () => {
     expect((await c.db.from("comments").insert({ jam_id: jamId, author_id: c.id, body: "more" })).error?.message).toMatch(/commenting very fast/);
   });
 });
+
+d("indian forms", () => {
+  it("fixes line counts for doha, sher and shloka, and keeps ghazals to whole couplets", async () => {
+    const a = await poet();
+    const count = async (form: string, n: number) => {
+      const { data: id, error } = await a.db.rpc("create_jam", { p_form: form, p_language: "hi", p_title: "", p_prompt: "", p_line_count: n, p_first_line: "" });
+      expect(error).toBeNull();
+      return (await admin.from("jams").select("line_count").eq("id", id).single()).data!.line_count;
+    };
+    expect(await count("doha", 9)).toBe(2);
+    expect(await count("sher", 9)).toBe(2);
+    expect(await count("shloka", 9)).toBe(4);
+    expect(await count("ghazal", 7)).toBe(6);
+    expect(await count("ghazal", 20)).toBe(12);
+    expect(await count("ghazal", 2)).toBe(6);
+  });
+});
+
+d("push subscriptions", () => {
+  it("keeps each device subscription private and the push settings locked", async () => {
+    const [a, b] = await Promise.all([poet(), poet()]);
+    const sub = { endpoint: `https://push.example/${a.id}`, p256dh: "key", auth: "secret" };
+    expect((await a.db.from("push_subscriptions").insert({ user_id: a.id, ...sub })).error).toBeNull();
+    expect((await b.db.from("push_subscriptions").insert({ user_id: a.id, ...sub, endpoint: sub.endpoint + "x" })).error).toBeTruthy();
+    expect((await b.db.from("push_subscriptions").select("id").eq("user_id", a.id)).data).toEqual([]);
+    expect((await a.db.rpc("set_push_config", { p_url: "https://evil.example", p_secret: "x" })).error).toBeTruthy();
+  });
+});

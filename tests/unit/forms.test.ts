@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { countAksharas, countUnits, countWordSyllables, FORMS, isLanguage, LANGUAGE_IDS, targetFor } from "@/lib/forms";
+import { promptForDay } from "@/lib/prompts";
+import { countAksharas, countMatras, countUnits, countWordSyllables, FORMS, isLanguage, LANGUAGE_IDS, targetFor } from "@/lib/forms";
 import { containsProfanity } from "@/lib/profanity";
 
 describe("syllable counter", () => {
@@ -69,5 +70,35 @@ describe("profanity filter", () => {
     expect(containsProfanity("what the shit")).toBe(true);
     expect(containsProfanity("a quiet evening by the sea")).toBe(false);
     expect(containsProfanity("Scunthorpe assessment")).toBe(false);
+  });
+});
+
+describe("matras (doha)", () => {
+  it.each([
+    ["राम", 3], // रा(2) म(1)
+    ["कमल", 3], // 1+1+1
+    ["संत", 3], // सं(2) त(1)
+    ["सत्य", 3], // स(2, before a cluster) य(1)
+    ["गुरु", 2],
+    ["दुख", 2],
+    ["काल", 3],
+  ])("%s has %i matras", (w, n) => {
+    expect(countMatras(w)).toBe(n);
+  });
+
+  it("counts a line of Rahim's doha as 13 + 11 = 24", () => {
+    expect(countUnits("रहिमन धागा प्रेम का", "matras")).toBe(13);
+    expect(countUnits("मत तोड़ो चटकाय", "matras")).toBe(11);
+    expect(countUnits("रहिमन धागा प्रेम का मत तोड़ो चटकाय", "matras")).toBe(24);
+  });
+});
+
+describe("daily prompt", () => {
+  it("is the same all day in India and changes at midnight IST", () => {
+    const morning = promptForDay(new Date("2026-12-05T01:00:00Z")); // 6:30 AM IST
+    const evening = promptForDay(new Date("2026-12-05T18:00:00Z")); // 11:30 PM IST
+    const next = promptForDay(new Date("2026-12-05T18:31:00Z")); // 12:01 AM IST, next day
+    expect(morning).toBe(evening);
+    expect(next).not.toBe(evening);
   });
 });

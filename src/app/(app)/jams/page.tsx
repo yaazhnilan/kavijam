@@ -5,6 +5,8 @@ import { FORMS, LANGUAGES } from "@/lib/forms";
 import { joinByCode } from "@/app/actions/jams";
 import { SubmitButton } from "@/components/SubmitButton";
 import type { Jam } from "@/lib/types";
+import { promptForDay } from "@/lib/prompts";
+import { DailyPrompt } from "@/components/DailyPrompt";
 
 export const metadata = { title: "Jams" };
 
@@ -39,7 +41,9 @@ export default async function Jams() {
   const mineIds = new Set((memberships ?? []).map((m) => m.jam_id as string));
   const jams = ((open ?? []) as unknown as Jam[]).map(withSortedLines);
   const mine = jams.filter((j) => mineIds.has(j.id));
-  const others = jams.filter((j) => !mineIds.has(j.id));
+  const today = promptForDay();
+  const todays = jams.filter((j) => !mineIds.has(j.id) && j.prompt === today);
+  const others = jams.filter((j) => !mineIds.has(j.id) && j.prompt !== today);
 
   return (
     <div className="space-y-8">
@@ -47,6 +51,8 @@ export default async function Jams() {
         <h1 className="font-serif text-2xl font-semibold">Jams</h1>
         <Link href="/jams/new" className="btn btn-primary ml-auto">Start a jam</Link>
       </div>
+
+      <DailyPrompt />
 
       <form action={joinByCode} className="card flex items-end gap-2 p-4">
         <div className="flex-1">
@@ -60,6 +66,13 @@ export default async function Jams() {
         <section className="space-y-3">
           <h2 className="font-semibold text-ink-soft">Your jams in progress</h2>
           <ul className="space-y-3">{mine.map((j) => <JamRow key={j.id} jam={j} mine />)}</ul>
+        </section>
+      )}
+
+      {todays.length > 0 && (
+        <section id="today" className="space-y-3">
+          <h2 className="font-semibold text-ink-soft">Writing about today&apos;s prompt</h2>
+          <ul className="space-y-3">{todays.map((j) => <JamRow key={j.id} jam={j} />)}</ul>
         </section>
       )}
 

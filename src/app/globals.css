@@ -147,3 +147,6 @@ html { overscroll-behavior-y: contain; }
   .heart-on, .heart-burst, .poem-enter, .skeleton { animation: none; }
   .heart-burst { display: none; }
 }
+.caret { margin-left: 1px; animation: caret-blink 1s steps(1) infinite; color: var(--marigold); font-style: normal; }
+@keyframes caret-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .caret { animation: none; } }

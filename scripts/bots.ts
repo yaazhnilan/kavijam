@@ -15,12 +15,13 @@
  *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY
  *     Not needed locally: they're read from `npx supabase status`.
  */
+import { promptForDay } from "../src/lib/prompts";
 import { execSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { EN_5, EN_7, EN_FREE, PROMPTS, TA_3, TA_4, TITLES } from "./bot-lines";
 
-type FormId = "haiku" | "tanka" | "kural" | "free";
+type FormId = "haiku" | "tanka" | "kural" | "doha" | "sher" | "ghazal" | "shloka" | "free";
 type Bot = { id: string; pen: string; db: SupabaseClient };
 type OpenJam = {
   id: string;
@@ -130,6 +131,7 @@ async function ensureBots(): Promise<Bot[]> {
 }
 
 const BOT_LANGUAGES = ["en", "ta", "mixed"];
+const BOT_FORMS = ["haiku", "tanka", "kural", "free"];
 
 function lineFor(form: FormId, language: OpenJam["language"], position: number, used: Set<string>): string {
   const tamil = language === "ta" || (language === "mixed" && Math.random() < 0.5) || form === "kural";
@@ -150,7 +152,8 @@ async function startJam(bot: Bot) {
     p_form: form,
     p_language: language,
     p_title: pick(TITLES),
-    p_prompt: pick(PROMPTS),
+    // Half the time, write about the day's prompt so people see it answered.
+    p_prompt: Math.random() < 0.5 ? promptForDay() : pick(PROMPTS),
     p_line_count: lineCount,
     p_first_line: lineFor(form, language, 1, new Set()),
   });
@@ -165,6 +168,7 @@ async function round(bots: Bot[]) {
     .eq("status", "open")
     // The line bank only has English and Tamil, so bots stay out of jams in other languages.
     .in("language", BOT_LANGUAGES)
+    .in("form", BOT_FORMS)
     .order("created_at", { ascending: true })
     .limit(100);
   if (error) throw error;

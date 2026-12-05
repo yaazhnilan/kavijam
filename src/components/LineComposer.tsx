@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { draftSender } from "@/lib/typing";
 import { countUnits, FORMS } from "@/lib/forms";
 import type { FormId } from "@/lib/types";
 import { SubmitButton } from "./SubmitButton";
@@ -26,6 +27,7 @@ export function LineComposer({
   placeholder = "Write the next line…",
   required = true,
   children,
+  live,
 }: {
   name?: string;
   form: FormId;
@@ -33,14 +35,30 @@ export function LineComposer({
   placeholder?: string;
   required?: boolean;
   children?: React.ReactNode;
+  /** Share the draft live with the other poets in this jam. */
+  live?: { jamId: string; id: string; pen: string };
 }) {
   const [text, setText] = useState("");
+  const sender = useRef<ReturnType<typeof draftSender> | null>(null);
+  useEffect(() => {
+    if (!live) return;
+    const s = draftSender(live.jamId, { id: live.id, pen: live.pen });
+    sender.current = s;
+    return () => {
+      s.close();
+      sender.current = null;
+    };
+  }, [live?.jamId, live?.id, live?.pen]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="space-y-2">
       <textarea
         name={name}
         value={text}
-        onChange={(e) => setText(e.target.value.replace(/\n/g, " "))}
+        onChange={(e) => {
+          const v = e.target.value.replace(/\n/g, " ");
+          setText(v);
+          sender.current?.send(v);
+        }}
         rows={2}
         maxLength={200}
         dir="auto"
