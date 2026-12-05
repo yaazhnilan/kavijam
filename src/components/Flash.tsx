@@ -9,19 +9,31 @@ export function Flash() {
   const pathname = usePathname();
   const error = params.get("error");
   const ok = params.get("ok");
+  const incoming = error ? `error:${error}` : ok ? `ok:${ok}` : null;
   const [shown, setShown] = useState<{ text: string; kind: "error" | "ok" } | null>(null);
+  const [seen, setSeen] = useState<string | null>(null);
 
+  // A new message in the URL: show it (done during render, not in an effect).
+  if (incoming !== seen) {
+    setSeen(incoming);
+    if (incoming) setShown({ text: (error ?? ok)!, kind: error ? "error" : "ok" });
+  }
+
+  // Then take it out of the URL so a refresh or the back button doesn't repeat it.
   useEffect(() => {
-    if (!error && !ok) return;
-    setShown({ text: (error ?? ok)!, kind: error ? "error" : "ok" });
+    if (!incoming) return;
     const rest = new URLSearchParams(params.toString());
     rest.delete("error");
     rest.delete("ok");
     const q = rest.toString();
     router.replace(pathname + (q ? `?${q}` : ""), { scroll: false });
+  }, [incoming, params, pathname, router]);
+
+  useEffect(() => {
+    if (!shown) return;
     const t = setTimeout(() => setShown(null), 5000);
     return () => clearTimeout(t);
-  }, [error, ok, params, pathname, router]);
+  }, [shown]);
 
   if (!shown) return null;
   return (

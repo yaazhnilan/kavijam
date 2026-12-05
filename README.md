@@ -26,7 +26,7 @@ Planned for later: AI co-writer, side-by-side translation.
 
 ## Stack
 
-- Next.js 15 (App Router, Server Actions) + TypeScript + Tailwind CSS 4
+- Next.js 16 (App Router, Server Actions) + TypeScript + Tailwind CSS 4
 - Supabase: Postgres with row-level security, Auth (email + password, optional Google), Realtime, Storage
 - Vitest for unit and database-rule tests, Playwright for browser tests
 
@@ -66,7 +66,7 @@ npm run bots              # keeps running, one round every 30 seconds
 npm run bots -- --once    # one round, then exit
 ```
 
-Settings, as environment variables: `BOT_COUNT` (default 4, up to 6), `BOT_INTERVAL` seconds (30), `BOT_MAX_OPEN_JAMS` (3), `BOT_HELP_AFTER` minutes before bots help a person's waiting jam (10; 0 turns it off). Locally it finds Supabase by itself. Against a hosted project, set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_ANON_KEY`, and run it on a server or a scheduled job (for example `--once` every few minutes). Keep the service role key secret.
+Settings, as environment variables: `BOT_COUNT` (default 4, up to 6), `BOT_INTERVAL` seconds (30), `BOT_MAX_OPEN_JAMS` (3), `BOT_HELP_AFTER` minutes before bots help a person's waiting jam (10; 0 turns it off). Locally it finds Supabase by itself. Against a hosted project, set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_ANON_KEY`, and run it on a server or a scheduled job. The repo includes `.github/workflows/bots.yml`, which runs one round every 10 minutes once you add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_ANON_KEY` as GitHub Actions secrets (GitHub runs schedules only from the default branch). Keep the service role key secret.
 
 ## Push notifications
 

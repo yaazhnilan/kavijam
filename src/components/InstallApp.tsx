@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+
+const DISMISS_KEY = "kavijam-install-dismissed";
 
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
@@ -13,13 +15,25 @@ export function ServiceWorker() {
   return null;
 }
 
+const noSubscribe = () => () => {};
+const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
+const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+const wasDismissed = () => {
+  try {
+    return localStorage.getItem(DISMISS_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
 function useInstall() {
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
-  const [installed, setInstalled] = useState(false);
-  const [ios, setIos] = useState(false);
+  const [justInstalled, setInstalled] = useState(false);
+  // Browser-only facts, read after hydration without a mismatch.
+  const standalone = useSyncExternalStore(noSubscribe, isStandalone, () => false);
+  const ios = useSyncExternalStore(noSubscribe, isIos, () => false);
+  const installed = standalone || justInstalled;
   useEffect(() => {
-    setInstalled(window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true);
-    setIos(/iphone|ipad|ipod/i.test(navigator.userAgent));
     const onPrompt = (e: Event) => {
       e.preventDefault();
       setPrompt(e as InstallPrompt);
@@ -53,22 +67,15 @@ export function InstallCard() {
   return <p className="text-sm text-ink-soft">Open Kavijam in Chrome or Edge and choose “Install app” or “Add to Home screen” from the browser menu.</p>;
 }
 
-const DISMISS_KEY = "kavijam-install-dismissed";
 
 /** A small, dismissible banner on the feed when the browser offers installing. */
 export function InstallBanner() {
   const { prompt, installed, install } = useInstall();
-  const [hidden, setHidden] = useState(true);
-  useEffect(() => {
-    try {
-      setHidden(localStorage.getItem(DISMISS_KEY) === "1");
-    } catch {
-      setHidden(false);
-    }
-  }, []);
-  if (!prompt || installed || hidden) return null;
+  const dismissedBefore = useSyncExternalStore(noSubscribe, wasDismissed, () => true);
+  const [dismissedNow, setDismissed] = useState(false);
+  if (!prompt || installed || dismissedBefore || dismissedNow) return null;
   const dismiss = () => {
-    setHidden(true);
+    setDismissed(true);
     try {
       localStorage.setItem(DISMISS_KEY, "1");
     } catch {

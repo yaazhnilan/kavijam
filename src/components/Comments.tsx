@@ -30,7 +30,12 @@ export function Comments({
   const [text, setText] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
 
-  useEffect(() => setItems(initial), [initial]);
+  // New comments from the server (after posting or a refresh) replace the list.
+  const [seenInitial, setSeenInitial] = useState(initial);
+  if (initial !== seenInitial) {
+    setSeenInitial(initial);
+    setItems(initial);
+  }
 
   useEffect(() => {
     const db = browserClient();

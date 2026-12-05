@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
+import { browserClient } from "@/lib/supabase/client";
 
 export type ChatMessage = {
   id: string;
@@ -31,7 +31,7 @@ export function ChatRoom({
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
-  const supabase = useRef(createClient()).current;
+  const supabase = browserClient();
 
   useEffect(() => {
     const channel = supabase

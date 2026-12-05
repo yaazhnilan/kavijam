@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { FORMS, LANGUAGES } from "@/lib/forms";
 import { authorTints, timeAgo } from "@/lib/queries";
 import type { Jam, MiniProfile } from "@/lib/types";
@@ -96,9 +96,13 @@ export function PoemCard({
   const busy = useRef(false);
 
   // Keep in step when the server sends fresher data (e.g. after a refresh).
-  useEffect(() => setLiked(liked), [liked]);
-  useEffect(() => setSaved(saved), [saved]);
-  useEffect(() => setCount(jam.likes?.[0]?.count ?? 0), [jam.likes]);
+  const [seen, setSeen] = useState({ liked, saved, likes: jam.likes });
+  if (seen.liked !== liked || seen.saved !== saved || seen.likes !== jam.likes) {
+    setSeen({ liked, saved, likes: jam.likes });
+    setLiked(liked);
+    setSaved(saved);
+    setCount(jam.likes?.[0]?.count ?? 0);
+  }
 
   async function toggleLike(force?: boolean) {
     const next = force ?? !isLiked;

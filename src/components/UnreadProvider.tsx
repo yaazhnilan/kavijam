@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { browserClient } from "@/lib/supabase/client";
 
 type Counts = { notifications: number; chats: number };
 const Ctx = createContext<Counts>({ notifications: 0, chats: 0 });
@@ -14,7 +14,7 @@ export function useUnread() {
 /** Keeps the header badges fresh: recounts on every navigation and when new notifications or messages arrive. */
 export function UnreadProvider({ meId, initial, children }: { meId: string; initial: Counts; children: React.ReactNode }) {
   const [counts, setCounts] = useState(initial);
-  const supabase = useRef(createClient()).current;
+  const supabase = browserClient();
   const pathname = usePathname();
 
   const recount = useCallback(async () => {

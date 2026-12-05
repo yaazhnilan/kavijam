@@ -36,9 +36,11 @@ export function FeedList({
   const [offline, setOffline] = useState(false);
 
   const itemsRef = useRef(items);
-  itemsRef.current = items;
   const pendingRef = useRef(pending);
-  pendingRef.current = pending;
+  useEffect(() => {
+    itemsRef.current = items;
+    pendingRef.current = pending;
+  }, [items, pending]);
   const sentinel = useRef<HTMLDivElement>(null);
 
   const addMarks = useCallback(
