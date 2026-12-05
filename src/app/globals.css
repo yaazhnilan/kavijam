@@ -115,3 +115,35 @@ body {
   padding: 0.15rem 0.6rem; font-size: 0.75rem; color: var(--ink-soft);
 }
 .card { background: var(--card); border: 1px solid var(--rule); border-radius: 1rem; }
+
+/* Poem posters and the live feed */
+html { overscroll-behavior-y: contain; }
+.poem-poster { content-visibility: auto; contain-intrinsic-size: auto 420px; }
+.poster-btn {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  min-height: 2.25rem; min-width: 2.25rem; justify-content: center;
+  border-radius: 999px; padding: 0.35rem 0.7rem;
+  background: rgba(255, 255, 255, 0.12); font-size: 0.85rem; font-weight: 600;
+  transition: background 0.15s, transform 0.15s;
+}
+.poster-btn:hover { background: rgba(255, 255, 255, 0.2); }
+.poster-btn:active { transform: scale(0.92); }
+.heart-on { display: inline-block; animation: heart-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+.heart-burst { color: #f7c25c; transform: translate(-50%, -50%); animation: heart-burst 0.8s ease-out forwards; text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3); }
+.poem-enter { animation: poem-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.skeleton { background: linear-gradient(90deg, var(--paper-2) 25%, var(--rule) 50%, var(--paper-2) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+
+@keyframes heart-pop { 0% { transform: scale(1); } 45% { transform: scale(1.45); } 100% { transform: scale(1); } }
+@keyframes heart-burst {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  25% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+  100% { opacity: 0; transform: translate(-50%, -60%) scale(1); }
+}
+@keyframes poem-rise { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .heart-on, .heart-burst, .poem-enter, .skeleton { animation: none; }
+  .heart-burst { display: none; }
+}

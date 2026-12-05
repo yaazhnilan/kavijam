@@ -99,3 +99,42 @@ test("signed-out visitors are sent to the landing page", async ({ page }) => {
   await expect(page).toHaveURL(/\/\?next=%2Ffeed/);
   await expect(page.getByRole("heading", { name: /Write poems together/ })).toBeVisible();
 });
+
+test("a poem finished elsewhere slides into an open feed without reloading", async ({ browser }) => {
+  const id = Date.now().toString(36).slice(-6);
+  const { page: meera } = await signUpPoet(browser, `mira_${id}`);
+  const { page: arun } = await signUpPoet(browser, `aru_${id}`);
+
+  await meera.goto("/jams/new");
+  await meera.getByText("Free verse").click();
+  await meera.getByRole("spinbutton", { name: "Number of lines" }).fill("2");
+  await meera.getByLabel("Title (optional)").fill(`Live ${id}`);
+  await meera.getByPlaceholder("Open the poem…").fill("the kettle starts to sing");
+  await meera.getByRole("button", { name: "Start the jam" }).click();
+  await meera.waitForURL(/\/jams\/[0-9a-f-]{36}$/);
+  const code = (await meera.getByLabel("Invite code").textContent())!.trim();
+
+  // Meera opens her feed and waits there
+  await meera.goto("/feed");
+  await expect(meera.getByRole("button", { name: "Refresh feed" })).toBeVisible();
+  await meera.waitForTimeout(1500); // let the live connection settle
+
+  // Arun finishes the poem on his own phone
+  await arun.goto("/jams");
+  await arun.getByLabel("Have an invite code?").fill(code);
+  await arun.getByRole("button", { name: "Join", exact: true }).click();
+  await arun.waitForURL(/\/jams\/[0-9a-f-]{36}$/);
+  await arun.getByPlaceholder("Write the next line…").fill("and the whole house listens");
+  await arun.getByRole("button", { name: "Add line" }).click();
+
+  // It appears in Meera's feed by itself
+  const card = meera.getByTestId("poem-card").filter({ hasText: `Live ${id}` });
+  await expect(card).toBeVisible({ timeout: 15_000 });
+
+  // Likes are instant and survive a reload
+  await card.getByRole("button", { name: "Like" }).click();
+  await expect(card.getByRole("button", { name: "Unlike" })).toBeVisible();
+  await meera.waitForTimeout(500);
+  await meera.reload();
+  await expect(meera.getByTestId("poem-card").filter({ hasText: `Live ${id}` }).getByRole("button", { name: "Unlike" })).toBeVisible();
+});
