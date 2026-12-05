@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Flash } from "@/components/Flash";
+import { ServiceWorker } from "@/components/InstallApp";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Kavijam", template: "%s · Kavijam" },
   description: "Write poems together, one line at a time. Haiku, tanka, kural and free verse in English and Indian languages.",
-  icons: { icon: "/icon.svg", apple: "/icon.svg" },
+  icons: { icon: "/icon.svg", apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Kavijam", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
@@ -35,6 +37,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <Flash />
         </Suspense>
         {children}
+        <ServiceWorker />
       </body>
     </html>
   );

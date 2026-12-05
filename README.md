@@ -6,12 +6,15 @@ Write poems together, one line at a time. Kavijam is a mobile-friendly web app w
 
 - **Accounts:** everyone signs up with email and password and confirms their address from an email link. Password reset by email, change password in Settings. Google sign-in is available as an extra option.
 - **Jams:** start a jam with a form, language (English, any of the 22 Indian scheduled languages such as Hindi, Bengali, Telugu, Tamil or Urdu, or mixed), title and prompt; join from the open list, a share link or a 6-letter code; no one writes two lines in a row; live updates when a new line lands; a syllable or seer counter while you type (English by vowel groups, Indian scripts by aksharas; both are estimates).
-- **Feed:** Latest and Following tabs, likes and saves.
+- **Feed:** Latest and Following tabs that update live (new poems slide in), pull to refresh, endless scroll, instant likes and saves, double-tap to like, share.
+- **Comments:** on finished poems, live, with notifications to the poets. The writer, the poem's poets and admins can delete; anyone can report.
+- **Search:** poets by pen name or name, poems by any word or title, with a language filter.
+- **Install as an app:** web app manifest, home-screen icons, an offline page and an Install button in Settings.
 - **Profiles:** pen name, display name, avatar and cover image, bio, city, link, languages, favourite forms, stats, up to 3 pinned poems, tabs for poems, jams in progress, saved and liked.
 - **Follows:** one-way follows. Private accounts approve follow requests. Mutual follows show as friends.
 - **Direct messages:** one-to-one chats that update instantly, sharing poems into a chat, a Requests inbox for people you don't follow, mute, block and report. Each person chooses who can message them (everyone, people they follow, no one).
 - **Notifications:** new follower, follow request, request accepted, new message, jam invite, a new line in your jam, and jam finished.
-- **Safety:** block, report (users, poems, lines, messages), a starter profanity filter, a 13+ age check at sign-up, and an admin page to review reports, remove lines or messages, and suspend accounts.
+- **Safety:** rate limits on messages, follows, comments, jams, lines and reports; block, report (users, poems, lines, messages, comments), a starter profanity filter, a 13+ age check at sign-up, and an admin page to review reports, remove lines or messages, and suspend accounts.
 - **Privacy:** download my data (JSON), delete my account, draft privacy policy and terms pages.
 
 - **Bot poets:** optional script that starts jams and helps finish waiting ones (see below).

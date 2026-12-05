@@ -11,7 +11,7 @@ export const metadata = { title: "Notifications" };
 
 type N = {
   id: string;
-  type: "follow" | "follow_request" | "follow_accepted" | "message" | "jam_invite" | "jam_finished" | "jam_line";
+  type: "follow" | "follow_request" | "follow_accepted" | "message" | "jam_invite" | "jam_finished" | "jam_line" | "comment";
   read_at: string | null;
   created_at: string;
   jam_id: string | null;
@@ -36,6 +36,8 @@ function describe(n: N) {
       return { text: `${who} invited you to ${jamName}`, href: `/jams/${n.jam_id}` };
     case "jam_line":
       return { text: `${who} added a line to ${jamName}. Your turn?`, href: `/jams/${n.jam_id}` };
+    case "comment":
+      return { text: `${who} commented on ${jamName}`, href: `/jams/${n.jam_id}#comments-h` };
     case "jam_finished":
       return { text: `${jamName} is finished and published`, href: `/jams/${n.jam_id}` };
   }

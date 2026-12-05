@@ -256,3 +256,86 @@ d("reports, admin and account deletion", () => {
     ]);
   });
 });
+
+async function finishedJam(a: Poet, b: Poet, lines: [string, string], language = "en", title = "") {
+  const { data: jamId } = await a.db.rpc("create_jam", { p_form: "free", p_language: language, p_title: title, p_prompt: "", p_line_count: 2, p_first_line: lines[0] });
+  await b.db.rpc("join_jam", { p_jam: jamId });
+  await b.db.rpc("add_line", { p_jam: jamId, p_body: lines[1] });
+  return jamId as string;
+}
+
+d("comments", () => {
+  it("allows comments only on finished poems, notifies the poets, and lets poets remove them", async () => {
+    const [a, b, reader, stranger] = await Promise.all([poet(), poet(), poet(), poet()]);
+    const { data: openJam } = await a.db.rpc("create_jam", { p_form: "free", p_language: "en", p_title: "", p_prompt: "", p_line_count: 3, p_first_line: "one" });
+    expect((await reader.db.from("comments").insert({ jam_id: openJam, author_id: reader.id, body: "too soon" })).error).toBeTruthy();
+
+    const jamId = await finishedJam(a, b, ["salt on the wind", "the boats come home"]);
+    const { data: c1, error } = await reader.db.from("comments").insert({ jam_id: jamId, author_id: reader.id, body: "lovely ending" }).select("id").single();
+    expect(error).toBeNull();
+    // Can't comment as someone else
+    expect((await reader.db.from("comments").insert({ jam_id: jamId, author_id: a.id, body: "fake" })).error).toBeTruthy();
+
+    // Both poets are notified, the commenter isn't
+    const { data: notes } = await admin.from("notifications").select("user_id").eq("jam_id", jamId).eq("type", "comment");
+    expect(notes!.map((n) => n.user_id).sort()).toEqual([a.id, b.id].sort());
+
+    // A stranger can't delete it; a poet of the poem can
+    await stranger.db.from("comments").delete().eq("id", c1!.id);
+    expect((await admin.from("comments").select("id").eq("id", c1!.id)).data).toHaveLength(1);
+    await b.db.from("comments").delete().eq("id", c1!.id);
+    expect((await admin.from("comments").select("id").eq("id", c1!.id)).data).toHaveLength(0);
+
+    // Blocked by the poem's starter: can't comment, and comments are hidden both ways
+    const { data: c2 } = await stranger.db.from("comments").insert({ jam_id: jamId, author_id: stranger.id, body: "nice" }).select("id").single();
+    await a.db.from("blocks").insert({ blocker_id: a.id, blocked_id: stranger.id });
+    expect((await stranger.db.from("comments").insert({ jam_id: jamId, author_id: stranger.id, body: "again" })).error).toBeTruthy();
+    expect((await a.db.from("comments").select("id").eq("id", c2!.id)).data).toEqual([]);
+  });
+});
+
+d("search", () => {
+  it("finds poets by name and poems by any word, in any script, treating % literally", async () => {
+    const [a, b, viewer] = await Promise.all([poet(), poet(), poet()]);
+    await a.db.from("profiles").update({ display_name: "Kayal Vizhi" }).eq("id", a.id);
+    const people = (await viewer.db.rpc("search_people", { p_q: "kayal viz" })).data as { id: string }[];
+    expect(people.map((p) => p.id)).toContain(a.id);
+    expect(((await viewer.db.rpc("search_people", { p_q: a.pen })).data as { id: string }[])[0].id).toBe(a.id);
+
+    const tag = a.pen.slice(-6);
+    const hindi = await finishedJam(a, b, [`बारिश ${tag}`, "मिट्टी ने याद किया"], "hi");
+    const english = await finishedJam(a, b, [`kettle ${tag}`, "100% of the steam"], "en", `Morning ${tag}`);
+    const find = async (q: string, lang: string | null = null) =>
+      ((await viewer.db.rpc("search_poems", { p_q: q, p_language: lang })).data as { id: string }[]).map((j) => j.id);
+    expect(await find(`बारिश ${tag}`)).toEqual([hindi]);
+    expect(await find(`Morning ${tag}`)).toEqual([english]);
+    expect(await find(tag, "hi")).toEqual([hindi]);
+    expect(await find("100%")).toContain(english);
+    expect(await find(`k_ttle ${tag}`)).toEqual([]); // _ isn't a wildcard
+    expect(await find("x")).toEqual([]); // too short
+
+    // Blocked people don't show up
+    await a.db.from("blocks").insert({ blocker_id: a.id, blocked_id: viewer.id });
+    expect(((await viewer.db.rpc("search_people", { p_q: a.pen })).data as unknown[]).length).toBe(0);
+  });
+});
+
+d("rate limits", () => {
+  it("stops message floods", async () => {
+    const [a, b] = await Promise.all([poet(), poet()]);
+    await b.db.rpc("follow_user", { p_target: a.id });
+    const { data: conv } = await a.db.rpc("start_conversation", { p_target: b.id });
+    for (let i = 0; i < 20; i++) {
+      expect((await a.db.from("messages").insert({ conversation_id: conv, sender_id: a.id, body: `m${i}` })).error).toBeNull();
+    }
+    const blocked = await a.db.from("messages").insert({ conversation_id: conv, sender_id: a.id, body: "one too many" });
+    expect(blocked.error?.message).toMatch(/very fast/);
+  });
+
+  it("stops comment floods", async () => {
+    const [a, b, c] = await Promise.all([poet(), poet(), poet()]);
+    const jamId = await finishedJam(a, b, ["first", "second"]);
+    for (let i = 0; i < 8; i++) expect((await c.db.from("comments").insert({ jam_id: jamId, author_id: c.id, body: `c${i}` })).error).toBeNull();
+    expect((await c.db.from("comments").insert({ jam_id: jamId, author_id: c.id, body: "more" })).error?.message).toMatch(/commenting very fast/);
+  });
+});

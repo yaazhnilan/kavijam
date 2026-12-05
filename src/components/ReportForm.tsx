@@ -1,7 +1,7 @@
 import { report } from "@/app/actions/social";
 import { SubmitButton } from "./SubmitButton";
 
-export function ReportForm({ targetType, targetId, label = "Report" }: { targetType: "user" | "jam" | "line" | "message"; targetId: string; label?: string }) {
+export function ReportForm({ targetType, targetId, label = "Report" }: { targetType: "user" | "jam" | "line" | "message" | "comment"; targetId: string; label?: string }) {
   return (
     <details className="relative text-sm">
       <summary className="cursor-pointer list-none text-muted hover:text-danger">{label}</summary>

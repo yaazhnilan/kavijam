@@ -138,3 +138,47 @@ test("a poem finished elsewhere slides into an open feed without reloading", asy
   await meera.reload();
   await expect(meera.getByTestId("poem-card").filter({ hasText: `Live ${id}` }).getByRole("button", { name: "Unlike" })).toBeVisible();
 });
+
+test("readers find a poem by search and talk about it in comments, live", async ({ browser }) => {
+  const id = Date.now().toString(36).slice(-6);
+  const { page: meera } = await signUpPoet(browser, `mee_${id}`);
+  const { page: arun } = await signUpPoet(browser, `arn_${id}`);
+
+  await meera.goto("/jams/new");
+  await meera.getByText("Free verse").click();
+  await meera.getByRole("spinbutton", { name: "Number of lines" }).fill("2");
+  await meera.getByLabel("Title (optional)").fill(`Tide ${id}`);
+  await meera.getByPlaceholder("Open the poem…").fill("the tide forgets our names");
+  await meera.getByRole("button", { name: "Start the jam" }).click();
+  await meera.waitForURL(/\/jams\/[0-9a-f-]{36}$/);
+  const code = (await meera.getByLabel("Invite code").textContent())!.trim();
+  const jamUrl = meera.url();
+
+  await arun.goto("/jams");
+  await arun.getByLabel("Have an invite code?").fill(code);
+  await arun.getByRole("button", { name: "Join", exact: true }).click();
+  await arun.waitForURL(/\/jams\/[0-9a-f-]{36}$/);
+  await arun.getByPlaceholder("Write the next line…").fill("but the shells remember");
+  await arun.getByRole("button", { name: "Add line" }).click();
+  await expect(arun.getByLabel("Add a comment")).toBeVisible();
+
+  // Meera searches for Arun and for the poem
+  await meera.goto("/search");
+  await meera.getByRole("searchbox").fill(`arn_${id}`);
+  await meera.getByRole("button", { name: "Search" }).click();
+  await expect(meera.getByRole("link", { name: new RegExp(`arn_${id}`) })).toBeVisible();
+  await meera.getByRole("tab", { name: "Poems" }).click();
+  await meera.waitForURL(/tab=poems/);
+  await meera.getByRole("searchbox").fill(`Tide ${id}`);
+  await meera.getByRole("button", { name: "Search" }).click();
+  await expect(meera.getByTestId("poem-card").filter({ hasText: "the tide forgets our names" })).toBeVisible();
+
+  // Meera opens it and comments; Arun sees it arrive without reloading
+  await meera.goto(jamUrl);
+  await meera.waitForTimeout(1000);
+  await arun.waitForTimeout(500);
+  await meera.getByLabel("Add a comment").fill("the shells line gives me chills");
+  await meera.getByRole("button", { name: "Post" }).click();
+  await expect(meera.getByText("the shells line gives me chills")).toBeVisible();
+  await expect(arun.getByText("the shells line gives me chills")).toBeVisible({ timeout: 15_000 });
+});

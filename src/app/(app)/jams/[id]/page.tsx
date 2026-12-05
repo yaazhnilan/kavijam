@@ -13,7 +13,8 @@ import { CopyButton } from "@/components/CopyButton";
 import { Avatar } from "@/components/Avatar";
 import { ReportForm } from "@/components/ReportForm";
 import { SubmitButton } from "@/components/SubmitButton";
-import type { Jam, MiniProfile } from "@/lib/types";
+import { Comments } from "@/components/Comments";
+import type { Comment, Jam, MiniProfile } from "@/lib/types";
 
 export default async function JamPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -34,7 +35,13 @@ export default async function JamPage({ params }: { params: Promise<{ id: string
   const full = members.length >= jam.line_count;
   const wroteHere = jam.lines.some((l) => l.author_id === profile.id);
   const form = FORMS[jam.form];
-  const { liked, saved } = await viewerMarks(supabase, profile.id, [jam.id]);
+  const [{ liked, saved }, { data: commentRows }] = await Promise.all([
+    viewerMarks(supabase, profile.id, [jam.id]),
+    jam.status === "finished"
+      ? supabase.from("comments").select("id, jam_id, author_id, body, created_at, author:profiles(id, pen_name, display_name, avatar_url, is_bot)").eq("jam_id", jam.id).order("created_at").limit(200)
+      : Promise.resolve({ data: [] }),
+  ]);
+  const comments = (commentRows ?? []) as unknown as Comment[];
 
   // People I can invite: those I follow or who follow me, not already in the jam.
   let invitees: MiniProfile[] = [];
@@ -99,6 +106,8 @@ export default async function JamPage({ params }: { params: Promise<{ id: string
           {!isMember && full && <p className="text-muted">This jam is full.</p>}
         </section>
       )}
+
+      {jam.status === "finished" && <Comments jamId={jam.id} meId={profile.id} canModerate={isMember || profile.is_admin} initial={comments} />}
 
       <section className="space-y-2">
         <h2 className="text-sm font-semibold text-ink-soft">Poets ({members.length}/{jam.line_count})</h2>

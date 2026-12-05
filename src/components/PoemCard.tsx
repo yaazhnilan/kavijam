@@ -183,7 +183,7 @@ export function PoemCard({
         {burst > 0 && <span key={burst} className="heart-burst pointer-events-none absolute left-1/2 top-1/2 text-6xl" aria-hidden="true">♥</span>}
       </Link>
 
-      <div className="relative mt-3 flex items-center gap-2 px-5 pb-4">
+      <div className="relative mt-3 flex flex-wrap items-center gap-2 px-5 pb-4">
         <div className="flex -space-x-2">
           {poets.slice(0, 5).map((p) => (
             <Link key={p.id} href={`/u/${p.pen_name}`} title={p.pen_name}>
@@ -191,9 +191,8 @@ export function PoemCard({
             </Link>
           ))}
         </div>
-        <span className="truncate text-xs text-white/75">
-          {poets.length === 1 ? poets[0].pen_name : `${poets.length} poets`}
-        </span>
+        {poets.length === 1 && <span className="truncate text-xs text-white/75">{poets[0].pen_name}</span>}
+        <span className="sr-only">{poets.length} poets</span>
 
         {finished && (
           <div className="ml-auto flex items-center gap-1">
@@ -201,6 +200,10 @@ export function PoemCard({
               <span className={isLiked ? "heart-on text-[#f7c25c]" : ""}>{isLiked ? "♥" : "♡"}</span>
               <span className="tabular-nums">{count}</span>
             </button>
+            <Link href={`/jams/${jam.id}#comments-h`} aria-label={`Comments (${jam.comments?.[0]?.count ?? 0})`} className="poster-btn">
+              <CommentIcon />
+              <span className="tabular-nums">{jam.comments?.[0]?.count ?? 0}</span>
+            </Link>
             <button onClick={toggleSave} aria-pressed={isSaved} aria-label={isSaved ? "Unsave" : "Save"} className="poster-btn">
               <BookmarkIcon filled={isSaved} />
             </button>
@@ -233,6 +236,14 @@ function BookmarkIcon({ filled }: { filled: boolean }) {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
       <path d="M6 3h12v18l-6-4-6 4z" />
+    </svg>
+  );
+}
+
+function CommentIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
     </svg>
   );
 }

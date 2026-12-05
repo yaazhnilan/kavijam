@@ -44,6 +44,16 @@ export type Jam = {
   finished_at: string | null;
   lines: Line[];
   likes?: { count: number }[];
+  comments?: { count: number }[];
 };
 
 export type FormId = "haiku" | "tanka" | "kural" | "free";
+
+export type Comment = {
+  id: string;
+  jam_id: string;
+  author_id: string;
+  body: string;
+  created_at: string;
+  author: MiniProfile | null;
+};

@@ -103,3 +103,24 @@ export async function inviteToJam(formData: FormData) {
   if (error) return fail(errorText(error));
   return back("Invite sent");
 }
+
+export async function addComment(formData: FormData) {
+  const { supabase, user } = await requireProfile();
+  const jamId = str(formData.get("jam_id"));
+  const body = str(formData.get("body")).slice(0, 500);
+  if (!body) return fail("Write something first");
+  if (containsProfanity(body)) return fail("Please keep it kind. Try different words.");
+  const { error } = await supabase.from("comments").insert({ jam_id: jamId, author_id: user.id, body });
+  if (error) return fail(errorText(error));
+  revalidatePath(`/jams/${jamId}`);
+  return back();
+}
+
+export async function deleteComment(formData: FormData) {
+  const { supabase } = await requireProfile();
+  const id = str(formData.get("comment_id"));
+  const { error, count } = await supabase.from("comments").delete({ count: "exact" }).eq("id", id);
+  if (error) return fail(errorText(error));
+  if (!count) return fail("You can't delete that comment");
+  return back("Comment deleted");
+}

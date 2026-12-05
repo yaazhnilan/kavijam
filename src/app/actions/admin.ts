@@ -28,8 +28,13 @@ export async function removeContent(formData: FormData) {
   const { supabase } = await requireAdmin();
   const type = str(formData.get("target_type"));
   const id = str(formData.get("target_id"));
+  if (type === "comment") {
+    const { error } = await supabase.from("comments").delete().eq("id", id);
+    if (error) return fail(errorText(error));
+    return back("Removed");
+  }
   const fn = type === "line" ? "admin_remove_line" : type === "message" ? "admin_remove_message" : null;
-  if (!fn) return fail("Only lines and messages can be removed");
+  if (!fn) return fail("Only lines, messages and comments can be removed");
   const { error } = await supabase.rpc(fn, { [type === "line" ? "p_line" : "p_message"]: id });
   if (error) return fail(errorText(error));
   return back("Removed");

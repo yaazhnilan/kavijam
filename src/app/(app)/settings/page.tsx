@@ -9,6 +9,8 @@ import { PeopleList } from "@/components/PeopleList";
 import { Avatar } from "@/components/Avatar";
 import type { MiniProfile } from "@/lib/types";
 
+import { InstallCard } from "@/components/InstallApp";
+
 export const metadata = { title: "Settings" };
 
 function Section({ title, children, id }: { title: string; children: React.ReactNode; id?: string }) {
@@ -144,6 +146,11 @@ export default async function Settings() {
             </form>
           )}
         />
+      </Section>
+
+      <Section title="App" id="app">
+        <p className="text-sm text-ink-soft">Install Kavijam on your phone to open it from your home screen, full screen, like any other app.</p>
+        <InstallCard />
       </Section>
 
       <Section title="Account" id="account">

@@ -3,6 +3,7 @@ import { requireProfile } from "@/lib/session";
 import { fetchFeedPage, type FeedTab } from "@/lib/feed";
 import { viewerMarks } from "@/lib/viewer";
 import { FeedList } from "@/components/FeedList";
+import { InstallBanner } from "@/components/InstallApp";
 
 export const metadata = { title: "Feed" };
 
@@ -14,6 +15,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ t
 
   return (
     <div className="space-y-2">
+      <InstallBanner />
       <FeedTabs tab={tab} />
       {error && <p className="text-danger">Couldn&apos;t load poems: {error.message}</p>}
       <FeedList key={tab} tab={tab} meId={profile.id} initial={jams} initialLiked={[...liked]} initialSaved={[...saved]} />

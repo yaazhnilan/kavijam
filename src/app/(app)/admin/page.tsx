@@ -9,7 +9,7 @@ export const metadata = { title: "Admin" };
 
 type Report = {
   id: string;
-  target_type: "user" | "jam" | "line" | "message";
+  target_type: "user" | "jam" | "line" | "message" | "comment";
   target_id: string;
   reason: string;
   status: string;
@@ -29,10 +29,11 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
 
   // Look up what each report points at, so moderators can see it in place.
   const ids = (t: Report["target_type"]) => reports.filter((r) => r.target_type === t).map((r) => r.target_id);
-  const [users, lines, messages] = await Promise.all([
+  const [users, lines, messages, comments] = await Promise.all([
     ids("user").length ? supabase.from("profiles").select("id, pen_name, suspended_at").in("id", ids("user")) : Promise.resolve({ data: [] }),
     ids("line").length ? supabase.from("lines").select("id, body, jam_id, author_id, author:profiles(id, pen_name, suspended_at)").in("id", ids("line")) : Promise.resolve({ data: [] }),
     ids("message").length ? supabase.from("messages").select("id, body, sender_id, sender:profiles(id, pen_name, suspended_at)").in("id", ids("message")) : Promise.resolve({ data: [] }),
+    ids("comment").length ? supabase.from("comments").select("id, body, jam_id, author:profiles(id, pen_name, suspended_at)").in("id", ids("comment")) : Promise.resolve({ data: [] }),
   ]);
   type Target = { label: string; href?: string; userId?: string; suspended?: boolean; removable?: boolean };
   const targets = new Map<string, Target>();
@@ -44,6 +45,10 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   }
   for (const m of (messages.data ?? []) as unknown as { id: string; body: string; sender: { id: string; pen_name: string; suspended_at: string | null } | null }[]) {
     targets.set(m.id, { label: `“${m.body}” from @${m.sender?.pen_name ?? "?"}`, userId: m.sender?.id, suspended: !!m.sender?.suspended_at, removable: true });
+  }
+
+  for (const c of (comments.data ?? []) as unknown as { id: string; body: string; jam_id: string; author: { id: string; pen_name: string; suspended_at: string | null } | null }[]) {
+    targets.set(c.id, { label: `Comment “${c.body}” by @${c.author?.pen_name ?? "?"}`, href: `/jams/${c.jam_id}#comments-h`, userId: c.author?.id, suspended: !!c.author?.suspended_at, removable: true });
   }
 
   return (
