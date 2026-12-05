@@ -1,3 +1,4 @@
+import type { LanguageId } from "./forms";
 export type Profile = {
   id: string;
   pen_name: string;
@@ -33,7 +34,7 @@ export type Jam = {
   id: string;
   created_by: string | null;
   form: FormId;
-  language: "en" | "ta" | "mixed";
+  language: LanguageId;
   title: string | null;
   prompt: string | null;
   line_count: number;

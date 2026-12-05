@@ -25,7 +25,7 @@ type Bot = { id: string; pen: string; db: SupabaseClient };
 type OpenJam = {
   id: string;
   form: FormId;
-  language: "en" | "ta" | "mixed";
+  language: string;
   line_count: number;
   created_at: string;
   creator: { is_bot: boolean } | null;
@@ -129,6 +129,8 @@ async function ensureBots(): Promise<Bot[]> {
   return bots;
 }
 
+const BOT_LANGUAGES = ["en", "ta", "mixed"];
+
 function lineFor(form: FormId, language: OpenJam["language"], position: number, used: Set<string>): string {
   const tamil = language === "ta" || (language === "mixed" && Math.random() < 0.5) || form === "kural";
   let pool: readonly string[];
@@ -161,6 +163,8 @@ async function round(bots: Bot[]) {
     .from("jams")
     .select("id, form, language, line_count, created_at, creator:profiles!jams_created_by_fkey(is_bot), jam_members(user_id), lines(position, body, author_id, created_at)")
     .eq("status", "open")
+    // The line bank only has English and Tamil, so bots stay out of jams in other languages.
+    .in("language", BOT_LANGUAGES)
     .order("created_at", { ascending: true })
     .limit(100);
   if (error) throw error;

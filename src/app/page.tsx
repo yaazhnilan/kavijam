@@ -16,7 +16,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
       <section className="space-y-4">
         <h1 className="font-serif text-4xl font-semibold leading-tight">Write poems together, one line at a time.</h1>
         <p className="text-ink-soft">
-          Start a haiku, a tanka or a Tamil kural. Friends and strangers add the next line. When the last line lands, the poem is published with every poet credited.
+          Start a haiku, a tanka, a Tamil kural or free verse, in English or any Indian language. Friends and strangers add the next line. When the last line lands, the poem is published with every poet credited.
         </p>
       </section>
 

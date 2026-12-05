@@ -5,7 +5,7 @@ Write poems together, one line at a time. Kavijam is a mobile-friendly web app w
 ## What's in v1
 
 - **Accounts:** everyone signs up with email and password and confirms their address from an email link. Password reset by email, change password in Settings. Google sign-in is available as an extra option.
-- **Jams:** start a jam with a form, language (English, Tamil, or both), title and prompt; join from the open list, a share link or a 6-letter code; no one writes two lines in a row; live updates when a new line lands; a syllable or seer counter while you type.
+- **Jams:** start a jam with a form, language (English, any of the 22 Indian scheduled languages such as Hindi, Bengali, Telugu, Tamil or Urdu, or mixed), title and prompt; join from the open list, a share link or a 6-letter code; no one writes two lines in a row; live updates when a new line lands; a syllable or seer counter while you type (English by vowel groups, Indian scripts by aksharas; both are estimates).
 - **Feed:** Latest and Following tabs, likes and saves.
 - **Profiles:** pen name, display name, avatar and cover image, bio, city, link, languages, favourite forms, stats, up to 3 pinned poems, tabs for poems, jams in progress, saved and liked.
 - **Follows:** one-way follows. Private accounts approve follow requests. Mutual follows show as friends.
@@ -16,7 +16,7 @@ Write poems together, one line at a time. Kavijam is a mobile-friendly web app w
 
 - **Bot poets:** optional script that starts jams and helps finish waiting ones (see below).
 
-Planned for later: AI co-writer, live typing in jams, Tamil meter checks and side-by-side translation, push notifications, daily prompts.
+Planned for later: AI co-writer, live typing in jams, meter checks for Indian forms and side-by-side translation, push notifications, daily prompts.
 
 ## Stack
 
@@ -53,7 +53,7 @@ The Admin button then appears in Settings.
 
 ## Bot poets
 
-A small script runs a few bot poets (nila_bot, mazhai_bot, ilai_bot, kaatru_bot) so the app never feels empty. They start jams, take turns adding lines from a hand-written line bank (English haiku/tanka/free verse and Tamil kural lines), and add a line to a person's jam that has been waiting a while. Bots are always labelled "bot" on poems and profiles, and they can't send or receive messages.
+A small script runs a few bot poets (nila_bot, mazhai_bot, ilai_bot, kaatru_bot) so the app never feels empty. They start jams, take turns adding lines from a hand-written line bank (English haiku/tanka/free verse and Tamil kural lines; they only join English, Tamil or mixed jams), and add a line to a person's jam that has been waiting a while. Bots are always labelled "bot" on poems and profiles, and they can't send or receive messages.
 
 ```bash
 npm run bots              # keeps running, one round every 30 seconds

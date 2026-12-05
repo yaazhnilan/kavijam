@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { isLanguage } from "@/lib/forms";
 import { requireProfile, getSession } from "@/lib/session";
 import { back, errorText, fail } from "@/lib/flash";
 
@@ -54,7 +55,7 @@ export async function updateProfile(formData: FormData) {
     bio: orNull(str(formData.get("bio")).slice(0, 160)),
     city: orNull(str(formData.get("city"))),
     link_url: orNull(link),
-    languages: formData.getAll("languages").map(String),
+    languages: formData.getAll("languages").map(String).filter((l) => isLanguage(l) && l !== "mixed").slice(0, 10),
     favourite_forms: formData.getAll("favourite_forms").map(String),
   };
 

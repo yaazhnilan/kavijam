@@ -13,7 +13,7 @@ export function PoemLines({ jam }: { jam: Jam }) {
         const tint = tints.get(l.author_id ?? "gone") ?? 1;
         return (
           <li key={l.id} className="flex min-h-[2.2rem] items-baseline justify-between gap-3 py-1">
-            <span className="text-[1.08rem] leading-snug" style={{ borderLeft: `3px solid var(--tint-${tint})`, paddingLeft: "0.6rem" }}>
+            <span dir="auto" className="text-[1.08rem] leading-snug" style={{ borderInlineStart: `3px solid var(--tint-${tint})`, paddingInlineStart: "0.6rem" }}>
               {l.body}
             </span>
             {l.author ? (

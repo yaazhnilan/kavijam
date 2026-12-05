@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countUnits, countWordSyllables, FORMS, targetFor } from "@/lib/forms";
+import { countAksharas, countUnits, countWordSyllables, FORMS, isLanguage, LANGUAGE_IDS, targetFor } from "@/lib/forms";
 import { containsProfanity } from "@/lib/profanity";
 
 describe("syllable counter", () => {
@@ -20,9 +20,37 @@ describe("syllable counter", () => {
     expect(countUnits("splash! silence again", "syllables")).toBe(5);
   });
 
-  it("counts Tamil text by words (seers)", () => {
-    expect(countUnits("அகர முதல எழுத்தெல்லாம் ஆதி", "syllables")).toBe(4);
+  it("counts kural seers as words", () => {
+    expect(countUnits("அகர முதல எழுத்தெல்லாம் ஆதி", "seers")).toBe(4);
     expect(countUnits("பகவன் முதற்றே உலகு", "seers")).toBe(3);
+  });
+
+  it.each([
+    ["बारिश", 3], // ba-ri-sha (Hindi drops the last vowel in speech; counts are estimates)
+    ["चाँद", 2],
+    ["স্বপ্ন", 2], // Bengali: sva-pna
+    ["మనసు", 3], // Telugu: ma-na-su
+    ["மழை", 2], // Tamil: ma-zhai
+    ["நிலவு", 3],
+    ["ಮಳೆ", 2], // Kannada
+    ["മഴ", 2], // Malayalam
+    ["അവൾ", 2], // Malayalam chillu closes a syllable
+  ])("%s has about %i syllables", (word, n) => {
+    expect(countAksharas(word)).toBe(n);
+  });
+
+  it("mixes scripts in one line", () => {
+    expect(countUnits("monsoon बारिश", "syllables")).toBe(5);
+    expect(countUnits("چاند", "syllables")).toBe(1); // Urdu: one per word as a rough guess
+  });
+});
+
+describe("languages", () => {
+  it("lists English first and all 22 scheduled Indian languages", () => {
+    expect(LANGUAGE_IDS[0]).toBe("en");
+    expect(LANGUAGE_IDS.filter((l) => l !== "en" && l !== "mixed")).toHaveLength(22);
+    expect(isLanguage("hi")).toBe(true);
+    expect(isLanguage("xx")).toBe(false);
   });
 });
 

@@ -43,6 +43,7 @@ export function LineComposer({
         onChange={(e) => setText(e.target.value.replace(/\n/g, " "))}
         rows={2}
         maxLength={200}
+        dir="auto"
         required={required}
         placeholder={placeholder}
         className="field font-serif text-lg"

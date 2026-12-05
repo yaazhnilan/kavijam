@@ -104,6 +104,17 @@ d("jams", () => {
     expect(direct.error).toBeTruthy();
   });
 
+  it("accepts English and Indian languages, and rejects unknown ones", async () => {
+    for (const lang of ["hi", "ur", "sat", "mni"]) {
+      const res = await a.db.rpc("create_jam", { p_form: "free", p_language: lang, p_title: "", p_prompt: "", p_line_count: 2, p_first_line: "" });
+      expect(res.error).toBeNull();
+    }
+    const bad = await a.db.rpc("create_jam", { p_form: "free", p_language: "xx", p_title: "", p_prompt: "", p_line_count: 2, p_first_line: "" });
+    expect(bad.error).toBeTruthy();
+    expect((await a.db.from("profiles").update({ languages: ["en", "hi", "bn"] }).eq("id", a.id)).error).toBeNull();
+    expect((await a.db.from("profiles").update({ languages: ["en", "klingon"] }).eq("id", a.id)).error).toBeTruthy();
+  });
+
   it("lets un-onboarded or suspended poets do nothing", async () => {
     await admin.from("profiles").update({ suspended_at: new Date().toISOString() }).eq("id", c.id);
     const res = await c.db.rpc("create_jam", { p_form: "haiku", p_language: "en", p_title: "", p_prompt: "", p_line_count: 3, p_first_line: "" });

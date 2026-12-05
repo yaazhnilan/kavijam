@@ -95,7 +95,7 @@ export function ChatRoom({
                     📜 {m.shared_title || "Shared a poem"}
                   </Link>
                 )}
-                {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+                {m.body && <p dir="auto" className="whitespace-pre-wrap break-words">{m.body}</p>}
                 <p className={`mt-0.5 text-[0.65rem] ${mine ? "text-paper/60" : "text-muted"}`}>
                   {new Date(m.created_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}
                 </p>
@@ -112,6 +112,7 @@ export function ChatRoom({
             value={text}
             onChange={(e) => setText(e.target.value)}
             maxLength={2000}
+            dir="auto"
             className="field"
             placeholder="Message…"
             aria-label="Message"

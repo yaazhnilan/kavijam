@@ -17,7 +17,7 @@ export function NewJamForm() {
         <div className="grid grid-cols-2 gap-2">
           {Object.values(FORMS).map((f) => (
             <label key={f.id} className={`card cursor-pointer p-3 ${form === f.id ? "outline-2 outline-marigold" : ""}`}>
-              <input type="radio" name="form" value={f.id} checked={form === f.id} onChange={() => setForm(f.id)} className="sr-only" />
+              <input type="radio" name="form" value={f.id} checked={form === f.id} onChange={() => { setForm(f.id); if (f.id === "kural") setLanguage("ta"); }} className="sr-only" />
               <span className="block font-serif font-semibold">
                 {f.name} {f.tamilName && <span className="font-normal text-ink-soft">{f.tamilName}</span>}
               </span>
@@ -34,17 +34,14 @@ export function NewJamForm() {
         </div>
       )}
 
-      <fieldset>
-        <legend className="label">Language</legend>
-        <div className="flex flex-wrap gap-2">
+      <div>
+        <label className="label" htmlFor="language">Language</label>
+        <select id="language" name="language" value={language} onChange={(e) => setLanguage(e.target.value)} className="field">
           {Object.entries(LANGUAGES).map(([id, name]) => (
-            <label key={id} className={`btn cursor-pointer ${language === id ? "btn-ink" : "btn-ghost"}`}>
-              <input type="radio" name="language" value={id} checked={language === id} onChange={() => setLanguage(id)} className="sr-only" />
-              {name}
-            </label>
+            <option key={id} value={id}>{name}</option>
           ))}
-        </div>
-      </fieldset>
+        </select>
+      </div>
 
       <div>
         <label className="label" htmlFor="title">Title (optional)</label>
