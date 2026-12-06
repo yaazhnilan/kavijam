@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireProfile } from "@/lib/session";
 import { fetchFeedPage, type FeedTab } from "@/lib/feed";
+import { cachedFeedPage } from "@/lib/public-feed";
 import { viewerMarks } from "@/lib/viewer";
 import { FeedList } from "@/components/FeedList";
 import { InstallBanner } from "@/components/InstallApp";
@@ -12,7 +13,7 @@ export const metadata = { title: "Feed" };
 export default async function Feed({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { supabase, profile } = await requireProfile();
   const tab: FeedTab = (await searchParams).tab === "following" ? "following" : "latest";
-  const [{ jams, error }, prompt] = await Promise.all([fetchFeedPage(supabase, tab), todaysPrompt()]);
+  const [{ jams, error }, prompt] = await Promise.all([tab === "latest" ? cachedFeedPage(null) : fetchFeedPage(supabase, tab), todaysPrompt()]);
   const [{ liked, saved }, { count: jamsToday }] = await Promise.all([
     viewerMarks(supabase, profile.id, jams.map((j) => j.id)),
     supabase.from("jams").select("id", { count: "exact", head: true }).eq("status", "open").eq("prompt", prompt),
@@ -23,7 +24,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ t
       <FeedTabs tab={tab} />
       <InstallBanner />
       <DailyPrompt prompt={prompt} jamsToday={jamsToday ?? 0} />
-      {error && <p className="text-danger">Couldn&apos;t load poems: {error.message}</p>}
+      {error && <p className="text-danger">Couldn&apos;t load poems: {typeof error === "string" ? error : error.message}</p>}
       <FeedList key={tab} tab={tab} meId={profile.id} initial={jams} initialLiked={[...liked]} initialSaved={[...saved]} />
     </div>
   );

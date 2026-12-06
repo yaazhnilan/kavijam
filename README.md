@@ -110,3 +110,17 @@ src/lib/              Supabase clients, session helpers, forms and syllable coun
 supabase/migrations/  database schema, functions and row-level security
 tests/                unit, database-rule and Playwright tests
 ```
+
+## Running at scale
+
+Kavijam is set up so one busy feed doesn't mean one busy database:
+
+- **Feed:** open feeds ask `/api/feed/latest` every 10 seconds instead of holding a live database connection. That answer and the "For you" pages (`/api/feed`) are cached for 10 seconds and marked so a CDN can serve them to everyone. Finishing a poem in the app clears the cache, so its writers see it at once.
+- **Counts:** like, comment and unread counts are stored on the poem and profile by database triggers, never counted per view.
+- **Live updates:** chat, comments, new lines and badges use targeted broadcast topics sent by the database (`user:<id>`, `chat:<id>`, `comments:<jam>`, `lines:<jam>`). They carry only ids; screens read the row through the normal access rules.
+- **Push:** notifications wait in a queue; a scheduled job wakes `/api/push` every 5 seconds while anything is waiting, and it sends up to 500 at a time.
+- **Sign-in check:** the proxy uses `getClaims()`, which checks the token locally once the project uses JWT signing keys (turn them on in the Supabase dashboard under Auth). Public cached endpoints skip it.
+- **Monitoring:** `/api/health` reports database reachability and time, for an uptime monitor. Server errors are logged as one JSON line each.
+- **Load test:** `npm run load-test -- --users 10000 --seconds 120 --url https://your-staging-app` against a test copy, never the live app.
+
+Hosted settings to check before launch: a CDN in front of the app (Vercel does this), enough app instances, the database size (see the scaling plan), and, for any direct database connection such as scripts, the Supabase connection pooler (port 6543). The app itself talks to the database through Supabase's API, which pools connections already.

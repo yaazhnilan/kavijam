@@ -37,10 +37,13 @@ export function ChatRoom({
     const channel = supabase
       .channel(`chat:${conversationId}`)
       .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${conversationId}` },
-        (payload) => {
-          const m = payload.new as ChatMessage;
+        "broadcast",
+        { event: "message" },
+        async ({ payload }) => {
+          const id = (payload as { id: string }).id;
+          const { data } = await supabase.from("messages").select("id, sender_id, body, shared_jam_id, created_at").eq("id", id).maybeSingle();
+          if (!data) return;
+          const m = data as ChatMessage;
           setMessages((prev) => (prev.some((p) => p.id === m.id) ? prev : [...prev, m]));
           if (m.sender_id !== meId) {
             supabase

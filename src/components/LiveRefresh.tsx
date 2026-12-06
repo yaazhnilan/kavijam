@@ -10,8 +10,8 @@ export function LiveRefresh({ jamId }: { jamId: string }) {
   useEffect(() => {
     const supabase = createClient();
     const channel = supabase
-      .channel(`jam:${jamId}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "lines", filter: `jam_id=eq.${jamId}` }, () => router.refresh())
+      .channel(`lines:${jamId}`)
+      .on("broadcast", { event: "line" }, () => router.refresh())
       .subscribe();
     return () => {
       supabase.removeChannel(channel);

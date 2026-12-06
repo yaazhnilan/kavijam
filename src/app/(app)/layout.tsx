@@ -8,10 +8,12 @@ import { NotificationBadge, UnreadProvider } from "@/components/UnreadProvider";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, profile } = await requireProfile();
 
-  const [{ count: unreadNotifications }, { data: memberships }] = await Promise.all([
-    supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", profile.id).is("read_at", null).neq("type", "message"),
-    supabase.from("conversation_members").select("last_read_at, status, conversations(last_message_at)").eq("user_id", profile.id),
-  ]);
+  // The unread notification count is kept on the profile by a trigger, so no counting here.
+  const unreadNotifications = profile.unread_notifications;
+  const { data: memberships } = await supabase
+    .from("conversation_members")
+    .select("last_read_at, status, conversations(last_message_at)")
+    .eq("user_id", profile.id);
 
   const unreadChats = (memberships ?? []).filter((m) => {
     const conv = m.conversations as unknown as { last_message_at: string } | null;

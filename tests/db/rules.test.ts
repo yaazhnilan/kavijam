@@ -383,3 +383,53 @@ d("push subscriptions", () => {
     expect((await a.db.rpc("set_push_config", { p_url: "https://evil.example", p_secret: "x" })).error).toBeTruthy();
   });
 });
+
+d("scale groundwork", () => {
+  it("keeps like and comment counts on each poem", async () => {
+    const [a, b, reader] = await Promise.all([poet(), poet(), poet()]);
+    const jamId = await finishedJam(a, b, ["counted lines", "add up"]);
+    const counts = async () => (await admin.from("jams").select("like_count, comment_count").eq("id", jamId).single()).data;
+    await reader.db.from("likes").insert({ jam_id: jamId, user_id: reader.id });
+    await a.db.from("likes").insert({ jam_id: jamId, user_id: a.id });
+    const { data: c } = await reader.db.from("comments").insert({ jam_id: jamId, author_id: reader.id, body: "lovely" }).select("id").single();
+    expect(await counts()).toEqual({ like_count: 2, comment_count: 1 });
+    await a.db.from("likes").delete().eq("jam_id", jamId).eq("user_id", a.id);
+    await reader.db.from("comments").delete().eq("id", c!.id);
+    expect(await counts()).toEqual({ like_count: 1, comment_count: 0 });
+  });
+
+  it("keeps an unread counter that people can't change themselves", async () => {
+    const [a, b] = await Promise.all([poet(), poet()]);
+    const unread = async () => (await admin.from("profiles").select("unread_notifications").eq("id", b.id).single()).data!.unread_notifications;
+    await admin.from("notifications").insert([
+      { user_id: b.id, actor_id: a.id, type: "follow" },
+      { user_id: b.id, actor_id: a.id, type: "follow" },
+      { user_id: b.id, actor_id: a.id, type: "message" },
+    ]);
+    expect(await unread()).toBe(2);
+    await b.db.from("profiles").update({ unread_notifications: 99 }).eq("id", b.id);
+    expect(await unread()).toBe(2);
+    await b.db.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", b.id).is("read_at", null);
+    expect(await unread()).toBe(0);
+  });
+
+  it("queues push notifications and hands each one out once", async () => {
+    const [a, b] = await Promise.all([poet(), poet()]);
+    await b.db.from("push_subscriptions").insert({ user_id: b.id, endpoint: `https://push.example/q/${b.id}`, p256dh: "k", auth: "s" });
+    const { data: n } = await admin.from("notifications").insert({ user_id: b.id, actor_id: a.id, type: "follow" }).select("id").single();
+    expect((await b.db.rpc("claim_push_batch", { p_limit: 10 })).error).toBeTruthy();
+    const claimed: string[] = [];
+    for (let i = 0; i < 5 && !claimed.includes(n!.id); i++) claimed.push(...(((await admin.rpc("claim_push_batch", { p_limit: 1000 })).data ?? []) as string[]));
+    expect(claimed.filter((id) => id === n!.id)).toHaveLength(1);
+    const again = ((await admin.rpc("claim_push_batch", { p_limit: 1000 })).data ?? []) as string[];
+    expect(again).not.toContain(n!.id);
+  });
+
+  it("answers when the newest poem finished", async () => {
+    const [a, b] = await Promise.all([poet(), poet()]);
+    const jamId = await finishedJam(a, b, ["the newest", "one yet"]);
+    const { data: jam } = await admin.from("jams").select("finished_at").eq("id", jamId).single();
+    const { data: latest } = await a.db.rpc("latest_finished_at");
+    expect(Date.parse(latest as string)).toBeGreaterThanOrEqual(Date.parse(jam!.finished_at));
+  });
+});

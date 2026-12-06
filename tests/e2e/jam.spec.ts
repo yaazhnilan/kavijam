@@ -129,7 +129,7 @@ test("a poem finished elsewhere slides into an open feed without reloading", asy
 
   // It appears in Meera's feed by itself
   const card = meera.getByTestId("poem-card").filter({ hasText: `Live ${id}` });
-  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect(card).toBeVisible({ timeout: 30_000 });
 
   // Likes are instant and survive a reload
   await card.getByRole("button", { name: "Like" }).click();

@@ -41,15 +41,15 @@ export function Comments({
     const db = browserClient();
     const channel = db
       .channel(`comments:${jamId}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "comments", filter: `jam_id=eq.${jamId}` }, async (payload) => {
-        const id = (payload.new as { id: string }).id;
+      .on("broadcast", { event: "insert" }, async ({ payload }) => {
+        const id = (payload as { id: string }).id;
         const { data } = await db.from("comments").select(COMMENT_SELECT).eq("id", id).maybeSingle();
         if (!data) return; // hidden (e.g. blocked)
         setItems((prev) => (prev.some((c) => c.id === id) ? prev : [...prev, data as unknown as Comment]));
         setFresh((f) => new Set(f).add(id));
       })
-      .on("postgres_changes", { event: "DELETE", schema: "public", table: "comments" }, (payload) => {
-        const id = (payload.old as { id?: string }).id;
+      .on("broadcast", { event: "delete" }, ({ payload }) => {
+        const id = (payload as { id?: string }).id;
         if (id) setItems((prev) => prev.filter((c) => c.id !== id));
       })
       .subscribe();

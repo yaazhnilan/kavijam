@@ -3,13 +3,32 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase/client";
-import { fetchFeedPage, fetchFeedPoem, FEED_PAGE, type FeedTab } from "@/lib/feed";
+import { fetchFeedPage, FEED_PAGE, type FeedTab } from "@/lib/feed";
 import { viewerMarks } from "@/lib/viewer";
 import type { Jam } from "@/lib/types";
 import { PoemCard } from "./PoemCard";
 
 const PULL_TRIGGER = 70;
 const STALE_AFTER_MS = 30_000;
+/** How often an open feed asks "anything new?". The answer is cached and shared, so this is cheap. */
+const POLL_MS = 10_000;
+
+/**
+ * One page of the feed. "For you" comes from the shared cached endpoint;
+ * "Following" is personal, so it reads the database directly.
+ */
+async function loadPage(tab: FeedTab, before?: string | null): Promise<{ jams: Jam[]; error: unknown }> {
+  if (tab === "following") return fetchFeedPage(browserClient(), tab, before);
+  try {
+    const res = await fetch(`/api/feed${before ? `?before=${encodeURIComponent(before)}` : ""}`);
+    const body = (await res.json()) as { jams: Jam[]; error: string | null };
+    return { jams: body.jams ?? [], error: res.ok ? null : body.error ?? "failed" };
+  } catch (e) {
+    return { jams: [], error: e };
+  }
+}
+
+const time = (iso?: string | null) => (iso ? Date.parse(iso) : 0);
 
 export function FeedList({
   tab,
@@ -71,7 +90,7 @@ export function FeedList({
   /** Reload the newest page, keeping what's already on screen in place. */
   const refresh = useCallback(async () => {
     setRefreshing(true);
-    const { jams, error } = await fetchFeedPage(browserClient(), tab);
+    const { jams, error } = await loadPage(tab);
     setRefreshing(false);
     if (error) {
       setOffline(true);
@@ -87,28 +106,37 @@ export function FeedList({
     reveal([...pendingRef.current.filter((p) => !byId.has(p.id)), ...newOnes].sort((a, b) => (b.finished_at ?? "").localeCompare(a.finished_at ?? "")));
   }, [tab, addMarks, reveal]);
 
-  // Live: a poem is finished somewhere → fetch it and show it.
+  // Near-live: every few seconds, ask when the newest poem was finished. Only if
+  // that's newer than what's on screen, fetch the first page and show the new ones.
   useEffect(() => {
-    const db = browserClient();
-    const channel = db
-      .channel(`feed:${tab}`)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "jams", filter: "status=eq.finished" }, async (payload) => {
-        const id = (payload.new as { id: string }).id;
-        if (itemsRef.current.some((j) => j.id === id) || pendingRef.current.some((j) => j.id === id)) return;
-        const jam = await fetchFeedPoem(db, tab, id);
-        if (!jam) return;
-        await addMarks([jam]);
-        // At the top of the page: slide it straight in. Further down: offer a pill, so reading isn't disturbed.
-        if (window.scrollY < 120 && pendingRef.current.length === 0) reveal([jam]);
-        else setPending((p) => (p.some((x) => x.id === jam.id) ? p : [jam, ...p]));
-      })
-      .subscribe((status) => {
-        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setOffline(true);
-        if (status === "SUBSCRIBED") setOffline(false);
-      });
-    return () => {
-      db.removeChannel(channel);
+    let busy = false;
+    const check = async () => {
+      if (busy || document.visibilityState !== "visible") return;
+      busy = true;
+      try {
+        const res = await fetch("/api/feed/latest");
+        const { latest } = (await res.json()) as { latest: string | null };
+        setOffline(false);
+        const shown = [...pendingRef.current, ...itemsRef.current];
+        const newest = Math.max(0, ...shown.map((j) => time(j.finished_at)));
+        if (!latest || time(latest) <= newest) return;
+        const { jams, error } = await loadPage(tab);
+        if (error) return;
+        const known = new Set(shown.map((j) => j.id));
+        const newOnes = jams.filter((j) => !known.has(j.id));
+        if (newOnes.length === 0) return;
+        await addMarks(newOnes);
+        // At the top of the page: slide them straight in. Further down: offer a pill, so reading isn't disturbed.
+        if (window.scrollY < 120 && pendingRef.current.length === 0) reveal(newOnes);
+        else setPending((p) => [...newOnes.filter((j) => !p.some((x) => x.id === j.id)), ...p]);
+      } catch {
+        setOffline(true);
+      } finally {
+        busy = false;
+      }
     };
+    const timer = setInterval(check, POLL_MS);
+    return () => clearInterval(timer);
   }, [tab, addMarks, reveal]);
 
   // Catch up after the app was in the background or the phone was offline.
@@ -136,7 +164,7 @@ export function FeedList({
         if (!entry.isIntersecting || loadingMore) return;
         setLoadingMore(true);
         const last = itemsRef.current[itemsRef.current.length - 1];
-        const { jams, error } = await fetchFeedPage(browserClient(), tab, last?.finished_at);
+        const { jams, error } = await loadPage(tab, last?.finished_at);
         if (!error) {
           await addMarks(jams);
           setItems((prev) => {

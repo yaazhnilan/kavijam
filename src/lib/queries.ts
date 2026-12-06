@@ -1,7 +1,7 @@
 import type { Jam } from "./types";
 
 export const JAM_SELECT =
-  "*, lines(id, position, body, author_id, author:profiles(id, pen_name, display_name, avatar_url, is_bot)), likes(count), comments(count)";
+  "*, lines(id, position, body, author_id, author:profiles(id, pen_name, display_name, avatar_url, is_bot))";
 
 /** Sort a jam's lines by position (embedded rows don't keep order). */
 export function withSortedLines<T extends Jam>(jam: T): T {

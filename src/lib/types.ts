@@ -18,6 +18,8 @@ export type Profile = {
   onboarded_at: string | null;
   suspended_at: string | null;
   created_at: string;
+  /** Kept by a database trigger. */
+  unread_notifications: number;
 };
 
 export type MiniProfile = Pick<Profile, "id" | "pen_name" | "display_name" | "avatar_url"> & { is_bot?: boolean };
@@ -43,8 +45,9 @@ export type Jam = {
   created_at: string;
   finished_at: string | null;
   lines: Line[];
-  likes?: { count: number }[];
-  comments?: { count: number }[];
+  /** Kept by database triggers. */
+  like_count: number;
+  comment_count: number;
 };
 
 export type FormId = "quick" | "haiku" | "tanka" | "kural" | "doha" | "sher" | "ghazal" | "shloka" | "free";

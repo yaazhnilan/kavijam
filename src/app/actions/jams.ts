@@ -2,7 +2,8 @@
 
 import { isLaunchLanguage } from "@/lib/forms";
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { FEED_TAG } from "@/lib/public-feed";
 import { requireProfile } from "@/lib/session";
 import { back, errorText, fail } from "@/lib/flash";
 import { containsProfanity } from "@/lib/profanity";
@@ -67,6 +68,9 @@ export async function addLine(formData: FormData) {
   if (containsProfanity(body)) return fail("Please keep it kind. Try different words.");
   const { error } = await supabase.rpc("add_line", { p_jam: jamId, p_body: body });
   if (error) return fail(errorText(error));
+  // That line may have finished the poem: show it in the shared feed straight away.
+  const { data: jam } = await supabase.from("jams").select("status").eq("id", jamId).single();
+  if (jam?.status === "finished") updateTag(FEED_TAG);
   revalidatePath(`/jams/${jamId}`);
   return back();
 }

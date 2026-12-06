@@ -18,15 +18,15 @@ export function UnreadProvider({ meId, initial, children }: { meId: string; init
   const pathname = usePathname();
 
   const recount = useCallback(async () => {
-    const [{ count }, { data }] = await Promise.all([
-      supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", meId).is("read_at", null).neq("type", "message"),
+    const [{ data: me }, { data }] = await Promise.all([
+      supabase.from("profiles").select("unread_notifications").eq("id", meId).single(),
       supabase.from("conversation_members").select("last_read_at, conversations(last_message_at)").eq("user_id", meId),
     ]);
     const chats = (data ?? []).filter((m) => {
       const c = m.conversations as unknown as { last_message_at: string } | null;
       return c && new Date(c.last_message_at) > new Date(m.last_read_at);
     }).length;
-    setCounts({ notifications: count ?? 0, chats });
+    setCounts({ notifications: me?.unread_notifications ?? 0, chats });
   }, [meId, supabase]);
 
   useEffect(() => {
@@ -37,9 +37,9 @@ export function UnreadProvider({ meId, initial, children }: { meId: string; init
 
   useEffect(() => {
     const channel = supabase
-      .channel(`unread:${meId}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${meId}` }, recount)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, recount)
+      .channel(`user:${meId}`)
+      .on("broadcast", { event: "notify" }, recount)
+      .on("broadcast", { event: "message" }, recount)
       .subscribe();
     return () => {
       supabase.removeChannel(channel);

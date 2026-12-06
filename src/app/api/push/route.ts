@@ -1,29 +1,18 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import webpush from "web-push";
 import { describe, type Notice } from "@/lib/notice";
 
-/**
- * Called by the database (pg_net) when a notification is created.
- * Looks the notification up with the service role and sends it to every
- * device the person turned push on for.
- */
-export async function POST(req: Request) {
-  const secret = process.env.PUSH_WEBHOOK_SECRET;
-  const { NEXT_PUBLIC_VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_KEY: priv, SUPABASE_SERVICE_ROLE_KEY: service } = process.env;
-  if (!secret || !pub || !priv || !service) return NextResponse.json({ error: "push not configured" }, { status: 503 });
-  if (req.headers.get("x-push-secret") !== secret) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+type Admin = SupabaseClient;
 
-  const { notification_id } = (await req.json().catch(() => ({}))) as { notification_id?: string };
-  if (!notification_id) return NextResponse.json({ error: "missing notification_id" }, { status: 400 });
-
-  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, service, { auth: { persistSession: false } });
+/** Sends one notification to every device its person turned push on for. Returns how many devices got it. */
+async function sendOne(admin: Admin, notificationId: string): Promise<number> {
   const { data: n } = await admin
     .from("notifications")
     .select("id, user_id, type, jam_id, conversation_id, actor:profiles!notifications_actor_id_fkey(pen_name), jam:jams(title, form)")
-    .eq("id", notification_id)
+    .eq("id", notificationId)
     .maybeSingle();
-  if (!n) return NextResponse.json({ sent: 0 });
+  if (!n) return 0;
 
   const notice = n as unknown as Notice & { id: string; user_id: string };
   const { text, href } = describe(notice);
@@ -46,7 +35,6 @@ export async function POST(req: Request) {
     tag: notice.conversation_id ? `chat:${notice.conversation_id}` : notice.jam_id ? `${notice.type}:${notice.jam_id}` : notice.id,
   });
 
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:admin@example.com", pub, priv);
   const { data: subs } = await admin.from("push_subscriptions").select("id, endpoint, p256dh, auth").eq("user_id", notice.user_id);
   let sent = 0;
   await Promise.all(
@@ -61,5 +49,49 @@ export async function POST(req: Request) {
       }
     }),
   );
-  return NextResponse.json({ sent });
+  return sent;
+}
+
+const BATCH = 500;
+const PARALLEL = 50;
+const MAX_MS = 15_000;
+
+/**
+ * Called by the database. Notifications wait in a queue and the database
+ * wakes this route every few seconds while anything is waiting ({ batch: true }).
+ * It claims up to 500 at a time and sends them, 50 in parallel, until the
+ * queue is empty or 15 seconds have passed. A single { notification_id } still works.
+ */
+export async function POST(req: Request) {
+  const secret = process.env.PUSH_WEBHOOK_SECRET;
+  const { NEXT_PUBLIC_VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_KEY: priv, SUPABASE_SERVICE_ROLE_KEY: service } = process.env;
+  if (!secret || !pub || !priv || !service) return NextResponse.json({ error: "push not configured" }, { status: 503 });
+  if (req.headers.get("x-push-secret") !== secret) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+
+  const body = (await req.json().catch(() => ({}))) as { notification_id?: string; batch?: boolean };
+  if (!body.batch && !body.notification_id) return NextResponse.json({ error: "missing notification_id" }, { status: 400 });
+
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, service, { auth: { persistSession: false } });
+  webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:admin@example.com", pub, priv);
+
+  if (!body.batch) return NextResponse.json({ sent: await sendOne(admin, body.notification_id!) });
+
+  const started = Date.now();
+  let sent = 0;
+  let handled = 0;
+  while (Date.now() - started < MAX_MS) {
+    const { data: ids, error } = await admin.rpc("claim_push_batch", { p_limit: BATCH });
+    if (error || !ids?.length) break;
+    const queue = [...(ids as string[])];
+    await Promise.all(
+      Array.from({ length: Math.min(PARALLEL, queue.length) }, async () => {
+        for (let id = queue.shift(); id; id = queue.shift()) {
+          sent += await sendOne(admin, id).catch(() => 0);
+          handled++;
+        }
+      }),
+    );
+    if (ids.length < BATCH) break;
+  }
+  return NextResponse.json({ handled, sent });
 }

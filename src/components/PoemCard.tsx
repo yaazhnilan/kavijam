@@ -73,19 +73,19 @@ export function PoemCard({
   const poets = poetsOf(jam);
   const finished = jam.status === "finished";
   const [isLiked, setLiked] = useState(liked);
-  const [count, setCount] = useState(jam.likes?.[0]?.count ?? 0);
+  const [count, setCount] = useState(jam.like_count ?? 0);
   const [isSaved, setSaved] = useState(saved);
   const [burst, setBurst] = useState(0);
   const [shareNote, setShareNote] = useState("");
   const busy = useRef(false);
 
   // Keep in step when the server sends fresher data (e.g. after a refresh).
-  const [seen, setSeen] = useState({ liked, saved, likes: jam.likes });
-  if (seen.liked !== liked || seen.saved !== saved || seen.likes !== jam.likes) {
-    setSeen({ liked, saved, likes: jam.likes });
+  const [seen, setSeen] = useState({ liked, saved, likes: jam.like_count });
+  if (seen.liked !== liked || seen.saved !== saved || seen.likes !== jam.like_count) {
+    setSeen({ liked, saved, likes: jam.like_count });
     setLiked(liked);
     setSaved(saved);
-    setCount(jam.likes?.[0]?.count ?? 0);
+    setCount(jam.like_count ?? 0);
   }
 
   async function toggleLike(force?: boolean) {
@@ -133,7 +133,7 @@ export function PoemCard({
     }
   }
 
-  const comments = jam.comments?.[0]?.count ?? 0;
+  const comments = jam.comment_count ?? 0;
 
   return (
     <article data-testid="poem-card" className={`poem-card sheet relative p-[18px] ${fresh ? "poem-enter" : ""}`}>
