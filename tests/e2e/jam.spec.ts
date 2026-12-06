@@ -210,3 +210,54 @@ test("poets see each other's line as it's being typed", async ({ browser }) => {
   await arun.getByPlaceholder("Write the next line…").fill("");
   await expect(meera.getByText(`at_${id} is writing…`)).toBeHidden({ timeout: 10_000 });
 });
+
+test("jamming: a photo card, @mentions, quick match, swipe view and a share image", async ({ browser, request }) => {
+  const id = Date.now().toString(36).slice(-6);
+  const { page: ana } = await signUpPoet(browser, `ana_${id}`);
+  const { page: kofi } = await signUpPoet(browser, `kofi_${id}`);
+
+  // Ana starts a jam with a photo
+  await ana.goto("/jams/new");
+  await expect(ana.getByRole("button", { name: "Jam now" })).toBeVisible();
+  await ana.getByLabel("Title (optional)").fill(`Dusk ${id}`);
+  await ana.getByLabel("Photo for the poem").setInputFiles("tests/e2e/fixtures/dusk.jpg");
+  await expect(ana.getByAltText("Chosen photo")).toBeVisible();
+  await ana.getByPlaceholder("Open the poem…").fill("the hills fold into blue");
+  await ana.getByRole("button", { name: "Start the jam" }).click();
+  await ana.waitForURL(/\/jams\/[0-9a-f-]{36}$/);
+  const jamUrl = new URL(ana.url()).pathname;
+  await expect(ana.locator(".poem-photo")).toBeVisible();
+
+  // Quick match always lands Kofi in an open jam with a seat for him
+  await kofi.goto("/jams");
+  await kofi.getByRole("button", { name: "Jam now" }).click();
+  await kofi.waitForURL(/\/jams\/[0-9a-f-]{36}$/);
+  await expect(kofi.getByPlaceholder(/Write the (first|next) line…/)).toBeVisible();
+
+  // Kofi joins Ana's jam and mentions her
+  await kofi.goto(jamUrl);
+  await kofi.getByRole("button", { name: "Join this jam" }).click();
+  await kofi.getByPlaceholder("Write the next line…").fill(`@ana_${id} hums the last light home`);
+  await kofi.getByRole("button", { name: "Add line" }).click();
+  await expect(kofi.getByRole("link", { name: `@ana_${id}` })).toBeVisible();
+
+  await ana.goto("/notifications");
+  await expect(ana.getByText(`kofi_${id} mentioned you in “Dusk ${id}”`)).toBeVisible();
+  await ana.goto(jamUrl);
+  await ana.getByPlaceholder("Write the next line…").fill("and the stars take their turn");
+  await ana.getByRole("button", { name: "Add line" }).click();
+  await expect(ana.getByRole("link", { name: "Save as image" })).toBeVisible();
+
+  // The share picture is a PNG that a CDN may keep
+  const jamId = jamUrl.split("/").pop();
+  const img = await request.get(`/api/poems/${jamId}/image`);
+  expect(img.status()).toBe(200);
+  expect(img.headers()["content-type"]).toBe("image/png");
+  expect(img.headers()["cache-control"]).toContain("s-maxage");
+
+  // Swipe view shows one poem per screen, newest first
+  await kofi.goto("/feed?view=swipe");
+  const swipe = kofi.getByTestId("swipe-feed");
+  await expect(swipe.getByTestId("poem-card").first()).toContainText(`Dusk ${id}`);
+  await expect(kofi.getByRole("link", { name: "List view" })).toBeVisible();
+});

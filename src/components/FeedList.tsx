@@ -17,7 +17,7 @@ const POLL_MS = 10_000;
  * One page of the feed. "For you" comes from the shared cached endpoint;
  * "Following" is personal, so it reads the database directly.
  */
-async function loadPage(tab: FeedTab, before?: string | null): Promise<{ jams: Jam[]; error: unknown }> {
+export async function loadPage(tab: FeedTab, before?: string | null): Promise<{ jams: Jam[]; error: unknown }> {
   if (tab === "following") return fetchFeedPage(browserClient(), tab, before);
   try {
     const res = await fetch(`/api/feed${before ? `?before=${encodeURIComponent(before)}` : ""}`);

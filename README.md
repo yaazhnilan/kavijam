@@ -124,3 +124,11 @@ Kavijam is set up so one busy feed doesn't mean one busy database:
 - **Load test:** `npm run load-test -- --users 10000 --seconds 120 --url https://your-staging-app` against a test copy, never the live app.
 
 Hosted settings to check before launch: a CDN in front of the app (Vercel does this), enough app instances, the database size (see the scaling plan), and, for any direct database connection such as scripts, the Supabase connection pooler (port 6543). The app itself talks to the database through Supabase's API, which pools connections already.
+
+### Phase 3 notes
+
+- **Quick match** (`quick_match` in the database) locks each candidate jam with `SKIP LOCKED`, so many people can tap Jam now at once without waiting on each other or overfilling a jam.
+- **Photos** are shrunk to 1080 px JPEG in the browser and served from the `jam-photos` storage bucket (put a CDN in front, which Supabase does on hosted projects).
+- **Share images** (`/api/poems/<id>/image`) are drawn on request and marked cacheable for a day. Keep a CDN in front of the app so each poem is drawn about once.
+- **Editors' picks** are cached for a minute and refreshed as soon as an admin changes them.
+- **@mentions** become notifications in the database and go out through the push queue.

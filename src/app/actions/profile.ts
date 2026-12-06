@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { isLanguage } from "@/lib/forms";
+import { isLanguage, isLaunchLanguage } from "@/lib/forms";
 import { requireProfile, getSession } from "@/lib/session";
 import { back, errorText, fail } from "@/lib/flash";
 
@@ -16,15 +16,19 @@ export async function completeOnboarding(formData: FormData) {
   if (!/^[a-z0-9_]{3,20}$/.test(penName)) {
     return fail("Pen names are 3 to 20 letters, numbers or underscores");
   }
-  if (formData.get("age") !== "on" || formData.get("terms") !== "on") {
-    return fail("Please confirm your age and accept the terms to continue");
+  if (formData.get("pledge") !== "on" || formData.get("age") !== "on" || formData.get("terms") !== "on") {
+    return fail("Please take the pledge, confirm your age and accept the terms to continue");
   }
+  const languages = formData.getAll("languages").map(String).filter(isLaunchLanguage);
+  const now = new Date().toISOString();
   const { error } = await supabase
     .from("profiles")
     .update({
       pen_name: penName,
       display_name: orNull(str(formData.get("display_name"))),
-      onboarded_at: new Date().toISOString(),
+      languages,
+      onboarded_at: now,
+      pledged_at: now,
     })
     .eq("id", user.id);
   if (error) return fail(errorText(error));

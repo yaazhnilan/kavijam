@@ -16,6 +16,7 @@ export type Profile = {
   is_admin: boolean;
   is_bot: boolean;
   onboarded_at: string | null;
+  pledged_at: string | null;
   suspended_at: string | null;
   created_at: string;
   /** Kept by a database trigger. */
@@ -44,6 +45,8 @@ export type Jam = {
   invite_code: string;
   created_at: string;
   finished_at: string | null;
+  /** A picture behind the poem, in the jam-photos storage bucket. */
+  photo_path: string | null;
   lines: Line[];
   /** Kept by database triggers. */
   like_count: number;

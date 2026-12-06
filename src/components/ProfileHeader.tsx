@@ -82,7 +82,7 @@ export function ProfileHeader({ ctx }: { ctx: Ctx }) {
               {p.link_url.replace(/^https?:\/\//, "").replace(/\/$/, "")}
             </a>
           )}
-          <span>Joined {new Date(p.created_at).toLocaleDateString("en-IN", { month: "short", year: "numeric" })}</span>
+          <span>Joined {new Date(p.created_at).toLocaleDateString("en", { month: "short", year: "numeric" })}</span>
         </div>
         {(p.languages.length > 0 || p.favourite_forms.length > 0) && (
           <div className="flex flex-wrap gap-1.5">

@@ -433,3 +433,81 @@ d("scale groundwork", () => {
     expect(Date.parse(latest as string)).toBeGreaterThanOrEqual(Date.parse(jam!.finished_at));
   });
 });
+
+d("jamming", () => {
+  it("quick match seats each poet in an open jam and never overfills one", async () => {
+    const starter = await poet();
+    // A few jams with free seats, so there is always somewhere to go.
+    for (let i = 0; i < 8; i++) {
+      await starter.db.rpc("create_jam", { p_form: "quick", p_language: "en", p_title: "", p_prompt: "", p_line_count: 2, p_first_line: `seat ${i}` });
+    }
+    const poets = await Promise.all(Array.from({ length: 12 }, () => poet()));
+    const results = await Promise.all(poets.map((p) => p.db.rpc("quick_match", {})));
+    for (const [i, r] of results.entries()) {
+      expect(r.error).toBeNull();
+      expect(r.data).toBeTruthy();
+      const { data: member } = await admin.from("jam_members").select("user_id").eq("jam_id", r.data).eq("user_id", poets[i].id);
+      expect(member).toHaveLength(1);
+    }
+    for (const id of new Set(results.map((r) => r.data as string))) {
+      const { count } = await admin.from("jam_members").select("user_id", { count: "exact", head: true }).eq("jam_id", id);
+      const { data: jam } = await admin.from("jams").select("line_count, status").eq("id", id).single();
+      expect(jam!.status).toBe("open");
+      expect(count!).toBeLessThanOrEqual(jam!.line_count);
+    }
+    // A second tap never puts you in a jam you are already in.
+    const again = await poets[0].db.rpc("quick_match", {});
+    if (again.data) expect(again.data).not.toBe(results[0].data);
+  });
+
+  it("lets only the starter set a photo of their own, and only while the jam is open", async () => {
+    const [a, b] = await Promise.all([poet(), poet()]);
+    const { data: jamId } = await a.db.rpc("create_jam", { p_form: "free", p_language: "en", p_title: "", p_prompt: "", p_line_count: 2, p_first_line: "under the bridge" });
+    const mine = `${a.id}/sunset.webp`;
+    expect((await b.db.rpc("set_jam_photo", { p_jam: jamId, p_path: `${b.id}/x.webp` })).error).toBeTruthy();
+    expect((await a.db.rpc("set_jam_photo", { p_jam: jamId, p_path: `${b.id}/x.webp` })).error).toBeTruthy();
+    expect((await a.db.rpc("set_jam_photo", { p_jam: jamId, p_path: "../../etc.webp" })).error).toBeTruthy();
+    expect((await a.db.rpc("set_jam_photo", { p_jam: jamId, p_path: mine })).error).toBeNull();
+    expect((await admin.from("jams").select("photo_path").eq("id", jamId).single()).data!.photo_path).toBe(mine);
+    await b.db.rpc("join_jam", { p_jam: jamId });
+    await b.db.rpc("add_line", { p_jam: jamId, p_body: "the river keeps time" });
+    expect((await a.db.rpc("set_jam_photo", { p_jam: jamId, p_path: null })).error).toBeTruthy();
+  });
+
+  it("keeps the pledge once taken", async () => {
+    const g = await poet();
+    const when = new Date().toISOString();
+    await g.db.from("profiles").update({ pledged_at: when }).eq("id", g.id);
+    await g.db.from("profiles").update({ pledged_at: null }).eq("id", g.id);
+    const { data } = await admin.from("profiles").select("pledged_at").eq("id", g.id).single();
+    expect(Date.parse(data!.pledged_at)).toBe(Date.parse(when));
+  });
+
+  it("lets only admins pick finished poems, and tells the poets", async () => {
+    const [a, b, editor] = await Promise.all([poet(), poet(), poet()]);
+    await admin.from("profiles").update({ is_admin: true }).eq("id", editor.id);
+    const jamId = await finishedJam(a, b, ["a lantern left on", "for whoever comes late"]);
+    const { data: openJam } = await a.db.rpc("create_jam", { p_form: "free", p_language: "en", p_title: "", p_prompt: "", p_line_count: 3, p_first_line: "not yet" });
+    expect((await a.db.from("picks").insert({ jam_id: jamId, picked_by: a.id })).error).toBeTruthy();
+    expect((await editor.db.from("picks").insert({ jam_id: openJam, picked_by: editor.id })).error).toBeTruthy();
+    expect((await editor.db.from("picks").insert({ jam_id: jamId, picked_by: editor.id })).error).toBeNull();
+    const { data: notes } = await admin.from("notifications").select("user_id").eq("jam_id", jamId).eq("type", "pick");
+    expect(notes!.map((n) => n.user_id).sort()).toEqual([a.id, b.id].sort());
+    expect((await a.db.from("picks").select("jam_id").eq("jam_id", jamId)).data).toHaveLength(1);
+    await a.db.from("picks").delete().eq("jam_id", jamId);
+    expect((await admin.from("picks").select("jam_id").eq("jam_id", jamId)).data).toHaveLength(1);
+  });
+
+  it("tells people when they are @mentioned, unless they blocked the writer", async () => {
+    const [a, b, friend, blocker] = await Promise.all([poet(), poet(), poet(), poet()]);
+    await blocker.db.from("blocks").insert({ blocker_id: blocker.id, blocked_id: a.id });
+    const jamId = await finishedJam(a, b, [`for @${friend.pen} and @${blocker.pen}`, "who taught me rain"]);
+    await a.db.from("comments").insert({ jam_id: jamId, author_id: a.id, body: `@${friend.pen.toUpperCase()} this one is yours, @nobody_here_x, email me@${b.pen}.com` });
+    const mentions = async (id: string) =>
+      (await admin.from("notifications").select("actor_id").eq("user_id", id).eq("type", "mention").eq("jam_id", jamId)).data!;
+    expect(await mentions(friend.id)).toHaveLength(2);
+    expect((await mentions(friend.id))[0].actor_id).toBe(a.id);
+    expect(await mentions(blocker.id)).toHaveLength(0);
+    expect(await mentions(b.id)).toHaveLength(0);
+  });
+});

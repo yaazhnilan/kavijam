@@ -3,7 +3,7 @@
 import { isLaunchLanguage } from "@/lib/forms";
 import { redirect } from "next/navigation";
 import { revalidatePath, updateTag } from "next/cache";
-import { FEED_TAG } from "@/lib/public-feed";
+import { FEED_TAG, PICKS_TAG } from "@/lib/public-feed";
 import { requireProfile } from "@/lib/session";
 import { back, errorText, fail } from "@/lib/flash";
 import { containsProfanity } from "@/lib/profanity";
@@ -27,6 +27,30 @@ export async function createJam(formData: FormData) {
     p_first_line: firstLine,
   });
   if (error) return fail(errorText(error));
+  const photo = str(formData.get("photo_path"));
+  if (photo) {
+    const { error: photoError } = await supabase.rpc("set_jam_photo", { p_jam: data, p_path: photo });
+    if (photoError) redirect(`/jams/${data}?error=${encodeURIComponent(errorText(photoError))}`);
+  }
+  redirect(`/jams/${data}`);
+}
+
+/** The jam's starter can add, change or remove its photo while it is open. */
+export async function setJamPhoto(formData: FormData) {
+  const { supabase } = await requireProfile();
+  const jamId = str(formData.get("jam_id"));
+  const { error } = await supabase.rpc("set_jam_photo", { p_jam: jamId, p_path: str(formData.get("photo_path")) || null });
+  if (error) return fail(errorText(error));
+  revalidatePath(`/jams/${jamId}`);
+  return back();
+}
+
+/** Quick match: a seat in an open jam that needs a line, or a new jam if none is free. */
+export async function quickMatch() {
+  const { supabase } = await requireProfile();
+  const { data, error } = await supabase.rpc("quick_match", {});
+  if (error) return fail(errorText(error));
+  if (!data) redirect("/jams/new?matched=none");
   redirect(`/jams/${data}`);
 }
 
@@ -109,6 +133,21 @@ export async function inviteToJam(formData: FormData) {
   });
   if (error) return fail(errorText(error));
   return back("Invite sent");
+}
+
+/** Admins add a finished poem to, or take it off, the editors' picks. */
+export async function togglePick(formData: FormData) {
+  const { supabase, profile } = await requireProfile();
+  if (!profile.is_admin) return fail("You can't do that");
+  const jamId = str(formData.get("jam_id"));
+  const { error } =
+    formData.get("picked") === "1"
+      ? await supabase.from("picks").delete().eq("jam_id", jamId)
+      : await supabase.from("picks").insert({ jam_id: jamId, picked_by: profile.id });
+  if (error) return fail(errorText(error));
+  updateTag(PICKS_TAG);
+  revalidatePath(`/jams/${jamId}`);
+  return back(formData.get("picked") === "1" ? "Removed from editors' picks" : "Added to editors' picks");
 }
 
 export async function addComment(formData: FormData) {

@@ -1,6 +1,6 @@
 /** Shared wording for notifications (the in-app list and push notifications). */
 export type Notice = {
-  type: "follow" | "follow_request" | "follow_accepted" | "message" | "jam_invite" | "jam_finished" | "jam_line" | "comment";
+  type: "follow" | "follow_request" | "follow_accepted" | "message" | "jam_invite" | "jam_finished" | "jam_line" | "comment" | "mention" | "pick";
   jam_id: string | null;
   conversation_id: string | null;
   actor: { pen_name: string } | null;
@@ -25,6 +25,10 @@ export function describe(n: Notice): { text: string; href: string } {
       return { text: `${who} added a line to ${jamName}. Your turn?`, href: `/jams/${n.jam_id}` };
     case "comment":
       return { text: `${who} commented on ${jamName}`, href: `/jams/${n.jam_id}#comments-h` };
+    case "mention":
+      return { text: `${who} mentioned you in ${jamName}`, href: `/jams/${n.jam_id}` };
+    case "pick":
+      return { text: `${jamName} is an editors' pick`, href: `/jams/${n.jam_id}` };
     case "jam_finished":
       return { text: `${jamName} is finished and published`, href: `/jams/${n.jam_id}` };
   }

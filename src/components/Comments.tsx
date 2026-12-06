@@ -7,6 +7,7 @@ import { timeAgo } from "@/lib/queries";
 import type { Comment } from "@/lib/types";
 import { addComment, deleteComment } from "@/app/actions/jams";
 import { Avatar } from "./Avatar";
+import { MentionText } from "./MentionText";
 import { SubmitButton } from "./SubmitButton";
 import { ReportForm } from "./ReportForm";
 
@@ -88,7 +89,7 @@ export function Comments({
                   {c.author_id !== meId && <ReportForm targetType="comment" targetId={c.id} label="Report" />}
                 </span>
               </div>
-              <p dir="auto" className="mt-0.5 whitespace-pre-wrap break-words text-[0.95rem]">{c.body}</p>
+              <p dir="auto" className="mt-0.5 whitespace-pre-wrap break-words text-[0.95rem]"><MentionText text={c.body} /></p>
             </div>
           </li>
         ))}

@@ -6,6 +6,7 @@ import type { FormId } from "@/lib/types";
 import { createJam } from "@/app/actions/jams";
 import { LineComposer } from "./LineComposer";
 import { SubmitButton } from "./SubmitButton";
+import { PhotoPicker } from "./PhotoPicker";
 
 export function NewJamForm({ prompt = "" }: { prompt?: string }) {
   const [form, setForm] = useState<FormId>("quick");
@@ -66,6 +67,11 @@ export function NewJamForm({ prompt = "" }: { prompt?: string }) {
       <div>
         <label className="label" htmlFor="prompt">Prompt for others (optional)</label>
         <input id="prompt" name="prompt" maxLength={140} defaultValue={prompt} className="field" placeholder="Write about a sound from your childhood" />
+      </div>
+      <div>
+        <span className="label">Photo (optional)</span>
+        <p className="mb-2 text-xs text-muted">Shown behind the poem. Choose a picture you took or are allowed to use.</p>
+        <PhotoPicker />
       </div>
       <div>
         <span className="label">Your first line (optional)</span>

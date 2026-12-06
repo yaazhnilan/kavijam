@@ -33,6 +33,9 @@ export async function signUpPoet(browser: Browser, pen: string): Promise<{ page:
   await page.goto(await linkFromEmail(email, /confirm/i));
   await page.waitForURL(/\/welcome/);
   await page.getByLabel("Pen name").fill(pen);
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByLabel("I take the Kavijam pledge.").check();
   await page.getByLabel("I am 13 years or older.").check();
   await page.getByRole("checkbox", { name: /I agree/ }).check();
   await page.getByRole("button", { name: "Start writing" }).click();

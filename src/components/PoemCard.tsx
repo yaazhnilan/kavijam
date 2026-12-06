@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { FORMS, languageName } from "@/lib/forms";
-import { authorTints, timeAgo } from "@/lib/queries";
+import { authorTints, photoUrl, timeAgo } from "@/lib/queries";
+import { MentionText } from "./MentionText";
 import type { Jam, MiniProfile } from "@/lib/types";
 import { browserClient, myId } from "@/lib/supabase/client";
 import { togglePin } from "@/app/actions/profile";
@@ -35,7 +36,7 @@ export function PoemLines({ jam, size = "lg" }: { jam: Jam; size?: "lg" | "md" }
               <span className="mt-[0.2rem]"><Dot name="?" tint={tint} /></span>
             )}
             <p dir="auto" className={`font-serif leading-[1.2] ${size === "lg" ? "text-[1.45rem]" : "text-[1.25rem]"}`}>
-              {l.body}
+              <MentionText text={l.body} />
               <span className="sr-only"> by {who}</span>
             </p>
           </li>
@@ -120,9 +121,20 @@ export function PoemCard({
 
   async function share() {
     const url = `${window.location.origin}/jams/${jam.id}`;
-    const text = jam.lines.map((l) => l.body).join("\n");
+    const title = jam.title || "A poem on Kavijam";
     try {
-      if (navigator.share) await navigator.share({ title: jam.title || "A poem on Kavijam", text, url });
+      // Finished poems share as a picture where the phone allows it.
+      if (finished && navigator.canShare) {
+        const res = await fetch(`/api/poems/${jam.id}/image`);
+        if (res.ok) {
+          const file = new File([await res.blob()], "kavijam-poem.png", { type: "image/png" });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title, url });
+            return;
+          }
+        }
+      }
+      if (navigator.share) await navigator.share({ title, text: jam.lines.map((l) => l.body).join("\n"), url });
       else {
         await navigator.clipboard.writeText(url);
         setShareNote("Link copied");
@@ -134,9 +146,16 @@ export function PoemCard({
   }
 
   const comments = jam.comment_count ?? 0;
+  const photo = photoUrl(jam.photo_path);
 
   return (
-    <article data-testid="poem-card" className={`poem-card sheet relative p-[18px] ${fresh ? "poem-enter" : ""}`}>
+    <article data-testid="poem-card" className={`poem-card sheet relative p-[18px] ${photo ? "poem-photo" : ""} ${fresh ? "poem-enter" : ""}`}>
+      {photo && (
+        <div className="photo-bg" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={photo} alt="" loading="lazy" decoding="async" />
+        </div>
+      )}
       <header className="flex items-start gap-3">
         <h2 className="min-w-0 flex-1 text-[1.25rem] font-semibold leading-tight">
           <Link href={`/jams/${jam.id}`}>{jam.title || `Untitled ${form.name.toLowerCase()}`}</Link>{" "}
@@ -194,7 +213,7 @@ export function PoemCard({
           </>
         )}
       </footer>
-      {shareNote && <p role="status" className="absolute bottom-14 right-4 rounded-full bg-ink px-3 py-1 text-xs text-paper">{shareNote}</p>}
+      {shareNote && <p role="status" className="absolute bottom-14 right-4 z-10 rounded-full bg-ink px-3 py-1 text-xs text-paper">{shareNote}</p>}
     </article>
   );
 }

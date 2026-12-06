@@ -130,3 +130,18 @@ describe("daily prompt", () => {
     expect(promptForDay(now, "Not/AZone")).toBe(promptForDay(now, "UTC"));
   });
 });
+
+describe("@mentions", () => {
+  it("finds pen names after an @ but not inside email addresses", async () => {
+    const { splitMentions } = await import("@/lib/queries");
+    expect(splitMentions("for @luna_bot and @Wren, mail me@site.com")).toEqual([
+      { text: "for " },
+      { text: "@luna_bot", pen: "luna_bot" },
+      { text: " and " },
+      { text: "@Wren", pen: "wren" },
+      { text: ", mail me@site.com" },
+    ]);
+    expect(splitMentions("@ab is too short")).toEqual([{ text: "@ab is too short" }]);
+    expect(splitMentions("@sol_bot")).toEqual([{ text: "@sol_bot", pen: "sol_bot" }]);
+  });
+});

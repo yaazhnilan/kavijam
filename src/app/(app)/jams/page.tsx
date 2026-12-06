@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import type { Jam } from "@/lib/types";
 import { todaysPrompt } from "@/lib/today";
 import { DailyPrompt } from "@/components/DailyPrompt";
+import { QuickMatch } from "@/components/QuickMatch";
 
 export const metadata = { title: "Jams" };
 
@@ -49,8 +50,10 @@ export default async function Jams() {
     <div className="space-y-8">
       <div className="flex items-center gap-3">
         <h1 className="text-2xl font-semibold">Jams</h1>
-        <Link href="/jams/new" className="btn btn-primary ml-auto">Start a jam</Link>
+        <Link href="/jams/new" className="btn btn-ghost ml-auto">Start a jam</Link>
       </div>
+
+      <QuickMatch />
 
       <DailyPrompt prompt={today} />
 

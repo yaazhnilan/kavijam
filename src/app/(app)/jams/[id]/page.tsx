@@ -4,7 +4,8 @@ import { requireProfile } from "@/lib/session";
 import { JAM_SELECT, withSortedLines } from "@/lib/queries";
 import { viewerMarks } from "@/lib/viewer";
 import { FORMS, targetFor } from "@/lib/forms";
-import { addLine, inviteToJam, joinJam, leaveJam } from "@/app/actions/jams";
+import { addLine, inviteToJam, joinJam, leaveJam, setJamPhoto, togglePick } from "@/app/actions/jams";
+import { PhotoPicker } from "@/components/PhotoPicker";
 import { sharePoem } from "@/app/actions/messages";
 import { PoemCard } from "@/components/PoemCard";
 import { LineComposer } from "@/components/LineComposer";
@@ -43,6 +44,8 @@ export default async function JamPage({ params }: { params: Promise<{ id: string
       : Promise.resolve({ data: [] }),
   ]);
   const comments = (commentRows ?? []) as unknown as Comment[];
+  const { data: pickRow } = jam.status === "finished" ? await supabase.from("picks").select("jam_id").eq("jam_id", jam.id).maybeSingle() : { data: null };
+  const picked = !!pickRow;
 
   // People I can invite: those I follow or who follow me, not already in the jam.
   let invitees: MiniProfile[] = [];
@@ -83,6 +86,7 @@ export default async function JamPage({ params }: { params: Promise<{ id: string
   return (
     <div className="space-y-6">
       <LiveRefresh jamId={jam.id} />
+      {picked && <p className="chip w-fit">Editors&apos; pick</p>}
       <PoemCard showJoin={false} jam={jam} liked={liked.has(jam.id)} saved={saved.has(jam.id)} pinned={jam.status === "finished" && isMember ? profile.pinned_jam_ids.includes(jam.id) : undefined} />
 
       {jam.status === "open" && (
@@ -107,6 +111,28 @@ export default async function JamPage({ params }: { params: Promise<{ id: string
           )}
           {!isMember && full && <p className="text-muted">This jam is full.</p>}
         </section>
+      )}
+
+      {jam.status === "open" && jam.created_by === profile.id && (
+        <form action={setJamPhoto} className="card space-y-2 p-4">
+          <input type="hidden" name="jam_id" value={jam.id} />
+          <h2 className="font-semibold">Photo</h2>
+          <p className="text-xs text-muted">Shown behind the poem. You can change it until the poem is finished.</p>
+          <PhotoPicker initial={jam.photo_path} autoSubmit />
+        </form>
+      )}
+
+      {jam.status === "finished" && (
+        <div className="flex flex-wrap items-center gap-2">
+          <a href={`/api/poems/${jam.id}/image`} download={`kavijam-${jam.id.slice(0, 8)}.png`} className="btn btn-ghost">Save as image</a>
+          {profile.is_admin && (
+            <form action={togglePick}>
+              <input type="hidden" name="jam_id" value={jam.id} />
+              <input type="hidden" name="picked" value={picked ? "1" : "0"} />
+              <SubmitButton className="btn btn-ghost" pendingText="…">{picked ? "Remove from editors' picks" : "Add to editors' picks"}</SubmitButton>
+            </form>
+          )}
+        </div>
       )}
 
       {jam.status === "finished" && <Comments jamId={jam.id} meId={profile.id} canModerate={isMember || profile.is_admin} initial={comments} />}

@@ -100,7 +100,7 @@ export function ChatRoom({
                 )}
                 {m.body && <p dir="auto" className="whitespace-pre-wrap break-words">{m.body}</p>}
                 <p className={`mt-0.5 text-[0.65rem] ${mine ? "text-paper/60" : "text-muted"}`}>
-                  {new Date(m.created_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}
+                  {new Date(m.created_at).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}
                 </p>
               </div>
             </li>

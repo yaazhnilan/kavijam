@@ -7,6 +7,7 @@
  *   - asks "anything new?" (/api/feed/latest) every 10 seconds, like an open feed
  *   - loads a feed page (/api/feed) now and then, like scrolling
  *   - opens a finished poem straight from the database API now and then
+ *   - reads the editors' picks now and then
  *
  * Run it against a test copy, never against the live app. It prints how many
  * requests were made, how many failed, and how long the slowest ones took.
@@ -58,6 +59,7 @@ async function main() {
   const ids: string[] = await fetch(`${db.url}/rest/v1/jams?select=id&status=eq.finished&limit=200`, { headers: { apikey: db.anon } })
     .then((r) => r.json())
     .then((rows: { id: string }[]) => rows.map((r) => r.id));
+  const picks = `${db.url}/rest/v1/picks?select=picked_at,jam:jams(*,lines(id,position,body))&order=picked_at.desc&limit=10`;
   const poem = `${db.url}/rest/v1/jams?select=*,lines(id,position,body,author:profiles(id,pen_name))&id=eq.`;
 
   console.log(`${USERS} simulated readers for ${SECONDS}s against ${APP}`);
@@ -68,6 +70,7 @@ async function main() {
     while (Date.now() < end) {
       const work = [hit("feed check", `${APP}/api/feed/latest`)];
       if (Math.random() < 0.2) work.push(hit("feed page", `${APP}/api/feed`));
+      if (Math.random() < 0.05) work.push(hit("picks", picks, { apikey: db.anon }));
       if (ids.length && Math.random() < 0.2) work.push(hit("open a poem", poem + ids[Math.floor(Math.random() * ids.length)], { apikey: db.anon }));
       await Promise.all(work);
       await new Promise((r) => setTimeout(r, POLL_MS));
