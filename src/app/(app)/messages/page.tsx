@@ -39,7 +39,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <div className="space-y-4">
-      <h1 className="font-serif text-2xl font-semibold">Messages</h1>
+      <h1 className="text-2xl font-semibold">Messages</h1>
       <div className="flex gap-2" role="tablist">
         <Link href="/messages" role="tab" aria-selected={tab === "chats"} className={`btn ${tab === "chats" ? "btn-ink" : "btn-ghost"} px-4 py-1.5`}>Chats</Link>
         <Link href="/messages?tab=requests" role="tab" aria-selected={tab === "requests"} className={`btn ${tab === "requests" ? "btn-ink" : "btn-ghost"} px-4 py-1.5`}>

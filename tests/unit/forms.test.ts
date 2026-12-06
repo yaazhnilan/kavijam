@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { promptForDay } from "@/lib/prompts";
-import { countAksharas, countMatras, countUnits, countWordSyllables, FORMS, isLanguage, LANGUAGE_IDS, targetFor } from "@/lib/forms";
+import { countAksharas, countMatras, countUnits, countWordSyllables, countWords, FORMS, isLanguage, isLaunchLanguage, LANGUAGE_IDS, MAIN_FORMS, MORE_FORMS, targetFor } from "@/lib/forms";
 import { containsProfanity } from "@/lib/profanity";
 
 describe("syllable counter", () => {
@@ -47,11 +47,34 @@ describe("syllable counter", () => {
 });
 
 describe("languages", () => {
-  it("lists English first and all 22 scheduled Indian languages", () => {
+  it("launches with English first, 10 languages and mixed", () => {
     expect(LANGUAGE_IDS[0]).toBe("en");
-    expect(LANGUAGE_IDS.filter((l) => l !== "en" && l !== "mixed")).toHaveLength(22);
-    expect(isLanguage("hi")).toBe(true);
+    expect(LANGUAGE_IDS.filter((l) => l !== "mixed")).toHaveLength(10);
+    expect(isLaunchLanguage("es")).toBe(true);
+    expect(isLaunchLanguage("ta")).toBe(false);
+  });
+
+  it("still knows the languages of older poems", () => {
+    expect(isLanguage("ta")).toBe(true);
     expect(isLanguage("xx")).toBe(false);
+  });
+});
+
+describe("quick jam", () => {
+  it("is the first form: three lines of up to 17 words", () => {
+    expect(MAIN_FORMS[0].id).toBe("quick");
+    expect(FORMS.quick.lines).toBe(3);
+    expect(FORMS.quick.wordLimit).toBe(17);
+  });
+
+  it("keeps the other forms under More forms", () => {
+    expect(MORE_FORMS.map((f) => f.id)).toEqual(["kural", "doha", "sher", "shloka"]);
+  });
+
+  it("counts words, treating text without spaces as one", () => {
+    expect(countWords("  a train leaves   at dawn ")).toBe(5);
+    expect(countWords("霧の中の山")).toBe(1);
+    expect(countWords("")).toBe(0);
   });
 });
 
@@ -94,11 +117,16 @@ describe("matras (doha)", () => {
 });
 
 describe("daily prompt", () => {
-  it("is the same all day in India and changes at midnight IST", () => {
-    const morning = promptForDay(new Date("2026-12-05T01:00:00Z")); // 6:30 AM IST
-    const evening = promptForDay(new Date("2026-12-05T18:00:00Z")); // 11:30 PM IST
-    const next = promptForDay(new Date("2026-12-05T18:31:00Z")); // 12:01 AM IST, next day
-    expect(morning).toBe(evening);
-    expect(next).not.toBe(evening);
+  it("changes at the writer's own midnight", () => {
+    const at = (iso: string, tz: string) => promptForDay(new Date(iso), tz);
+    // 23:30 and 00:30 in New York fall on different days there.
+    expect(at("2026-12-06T04:30:00Z", "America/New_York")).not.toBe(at("2026-12-06T05:30:00Z", "America/New_York"));
+    // The same instant is still the same day in Tokyo.
+    expect(at("2026-12-06T04:30:00Z", "Asia/Tokyo")).toBe(at("2026-12-06T05:30:00Z", "Asia/Tokyo"));
+  });
+
+  it("falls back to UTC for an unknown time zone", () => {
+    const now = new Date("2026-12-06T12:00:00Z");
+    expect(promptForDay(now, "Not/AZone")).toBe(promptForDay(now, "UTC"));
   });
 });

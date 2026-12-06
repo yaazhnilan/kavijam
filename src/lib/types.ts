@@ -47,7 +47,7 @@ export type Jam = {
   comments?: { count: number }[];
 };
 
-export type FormId = "haiku" | "tanka" | "kural" | "doha" | "sher" | "ghazal" | "shloka" | "free";
+export type FormId = "quick" | "haiku" | "tanka" | "kural" | "doha" | "sher" | "ghazal" | "shloka" | "free";
 
 export type Comment = {
   id: string;

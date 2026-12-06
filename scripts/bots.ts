@@ -19,9 +19,9 @@ import { promptForDay } from "../src/lib/prompts";
 import { execSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { EN_5, EN_7, EN_FREE, PROMPTS, TA_3, TA_4, TITLES } from "./bot-lines";
+import { EN_5, EN_7, EN_FREE, ES, FR, PROMPTS, TITLES } from "./bot-lines";
 
-type FormId = "haiku" | "tanka" | "kural" | "doha" | "sher" | "ghazal" | "shloka" | "free";
+type FormId = "quick" | "haiku" | "tanka" | "kural" | "doha" | "sher" | "ghazal" | "shloka" | "free";
 type Bot = { id: string; pen: string; db: SupabaseClient };
 type OpenJam = {
   id: string;
@@ -35,12 +35,12 @@ type OpenJam = {
 };
 
 const BOT_NAMES = [
-  ["nila_bot", "Nila (bot)"],
-  ["mazhai_bot", "Mazhai (bot)"],
-  ["ilai_bot", "Ilai (bot)"],
-  ["kaatru_bot", "Kaatru (bot)"],
-  ["aruvi_bot", "Aruvi (bot)"],
-  ["vaanam_bot", "Vaanam (bot)"],
+  ["luna_bot", "Luna (bot)"],
+  ["river_bot", "River (bot)"],
+  ["haru_bot", "Haru (bot)"],
+  ["sol_bot", "Sol (bot)"],
+  ["wren_bot", "Wren (bot)"],
+  ["nova_bot", "Nova (bot)"],
 ] as const;
 
 const num = (name: string, fallback: number) => {
@@ -130,29 +130,30 @@ async function ensureBots(): Promise<Bot[]> {
   return bots;
 }
 
-const BOT_LANGUAGES = ["en", "ta", "mixed"];
-const BOT_FORMS = ["haiku", "tanka", "kural", "free"];
+const BOT_LANGUAGES = ["en", "es", "fr", "mixed"];
+const BOT_FORMS = ["quick", "haiku", "tanka", "free"];
 
 function lineFor(form: FormId, language: OpenJam["language"], position: number, used: Set<string>): string {
-  const tamil = language === "ta" || (language === "mixed" && Math.random() < 0.5) || form === "kural";
+  const lang = language === "mixed" ? pick(["en", "en", "es", "fr"]) : language;
   let pool: readonly string[];
-  if (form === "kural") pool = position === 1 ? TA_4 : TA_3;
-  else if (tamil) pool = Math.random() < 0.5 ? TA_4 : TA_3;
+  if (lang === "es") pool = ES;
+  else if (lang === "fr") pool = FR;
   else if (form === "haiku" || form === "tanka") pool = position === 1 || position === 3 ? EN_5 : EN_7;
+  else if (form === "quick") pool = Math.random() < 0.5 ? EN_FREE : [...EN_5, ...EN_7];
   else pool = EN_FREE;
   const fresh = pool.filter((l) => !used.has(l));
   return pick(fresh.length ? fresh : pool);
 }
 
 async function startJam(bot: Bot) {
-  const form = pick<FormId>(["haiku", "haiku", "tanka", "kural", "free"]);
-  const language = form === "kural" ? "ta" : pick(["en", "en", "mixed"] as const);
+  const form = pick<FormId>(["quick", "quick", "quick", "haiku", "tanka", "free"]);
+  const language = form === "haiku" || form === "tanka" ? "en" : pick(["en", "en", "en", "es", "fr", "mixed"] as const);
   const lineCount = form === "free" ? pick([3, 4, 5]) : 0;
   const { data, error } = await bot.db.rpc("create_jam", {
     p_form: form,
     p_language: language,
     p_title: pick(TITLES),
-    // Half the time, write about the day's prompt so people see it answered.
+    // Half the time, write about the day's prompt (UTC day) so people see it answered.
     p_prompt: Math.random() < 0.5 ? promptForDay() : pick(PROMPTS),
     p_line_count: lineCount,
     p_first_line: lineFor(form, language, 1, new Set()),
@@ -166,7 +167,7 @@ async function round(bots: Bot[]) {
     .from("jams")
     .select("id, form, language, line_count, created_at, creator:profiles!jams_created_by_fkey(is_bot), jam_members(user_id), lines(position, body, author_id, created_at)")
     .eq("status", "open")
-    // The line bank only has English and Tamil, so bots stay out of jams in other languages.
+    // The line bank has English, Spanish and French, so bots stay out of jams in other languages.
     .in("language", BOT_LANGUAGES)
     .in("form", BOT_FORMS)
     .order("created_at", { ascending: true })

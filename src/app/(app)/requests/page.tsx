@@ -18,7 +18,7 @@ export default async function Requests() {
 
   return (
     <div className="space-y-4">
-      <h1 className="font-serif text-2xl font-semibold">Follow requests</h1>
+      <h1 className="text-2xl font-semibold">Follow requests</h1>
       {!profile.is_private && people.length === 0 && (
         <p className="text-sm text-muted">Your account is public, so people can follow you without a request.</p>
       )}

@@ -17,7 +17,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-8 px-6 py-12">
       <Wordmark />
       <div className="space-y-2">
-        <h1 className="font-serif text-3xl font-semibold">Choose your pen name</h1>
+        <h1 className="text-3xl font-semibold">Choose your pen name</h1>
         <p className="text-ink-soft">This is how other poets will see you. You can change it later.</p>
       </div>
       <form action={completeOnboarding} className="space-y-5">

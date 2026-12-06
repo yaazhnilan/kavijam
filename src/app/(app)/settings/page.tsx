@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireProfile } from "@/lib/session";
-import { FORMS, LANGUAGES } from "@/lib/forms";
+import { FORMS, LANGUAGES, languageName } from "@/lib/forms";
 import { deleteAccount, updatePrivacy, updateProfile } from "@/app/actions/profile";
 import { signOut } from "@/app/actions/auth";
 import { unblock } from "@/app/actions/social";
@@ -17,7 +17,7 @@ export const metadata = { title: "Settings" };
 function Section({ title, children, id }: { title: string; children: React.ReactNode; id?: string }) {
   return (
     <section id={id} className="card space-y-4 p-4 sm:p-6">
-      <h2 className="font-serif text-xl font-semibold">{title}</h2>
+      <h2 className="text-xl font-semibold">{title}</h2>
       {children}
     </section>
   );
@@ -33,7 +33,7 @@ export default async function Settings() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-serif text-2xl font-semibold">Settings</h1>
+      <h1 className="text-2xl font-semibold">Settings</h1>
 
       <Section title="Profile" id="profile">
         <form action={updateProfile} className="space-y-4" encType="multipart/form-data">
@@ -82,7 +82,7 @@ export default async function Settings() {
           <fieldset>
             <legend className="label">Languages I write in</legend>
             <div className="flex flex-wrap gap-3 text-sm">
-              {Object.entries(LANGUAGES).filter(([id]) => id !== "mixed").map(([id, name]) => (
+              {[...Object.keys(LANGUAGES).filter((id) => id !== "mixed"), ...p.languages.filter((id) => !(id in LANGUAGES))].map((id) => [id, languageName(id)]).map(([id, name]) => (
                 <label key={id} className="flex items-center gap-2">
                   <input type="checkbox" name="languages" value={id} defaultChecked={p.languages.includes(id)} /> {name}
                 </label>

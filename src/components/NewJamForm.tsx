@@ -1,30 +1,35 @@
 "use client";
 
 import { useState } from "react";
-import { FORMS, LANGUAGES } from "@/lib/forms";
+import { FORMS, LANGUAGES, MAIN_FORMS, MORE_FORMS, type FormDef } from "@/lib/forms";
 import type { FormId } from "@/lib/types";
 import { createJam } from "@/app/actions/jams";
 import { LineComposer } from "./LineComposer";
 import { SubmitButton } from "./SubmitButton";
 
 export function NewJamForm({ prompt = "" }: { prompt?: string }) {
-  const [form, setForm] = useState<FormId>("haiku");
+  const [form, setForm] = useState<FormId>("quick");
+  const [showMore, setShowMore] = useState(false);
   const [language, setLanguage] = useState("en");
   return (
     <form action={createJam} className="space-y-6">
       <fieldset>
         <legend className="label">Form</legend>
         <div className="grid grid-cols-2 gap-2">
-          {Object.values(FORMS).map((f) => (
-            <label key={f.id} className={`card cursor-pointer p-3 ${form === f.id ? "outline-2 outline-marigold" : ""}`}>
-              <input type="radio" name="form" value={f.id} checked={form === f.id} onChange={() => { setForm(f.id); if (f.defaultLanguage) setLanguage(f.defaultLanguage); }} className="sr-only" />
-              <span className="block font-serif font-semibold">
-                {f.name} {f.nativeName && <span className="font-normal text-ink-soft">{f.nativeName}</span>}
-              </span>
-              <span className="block text-xs text-muted">{f.description}</span>
-            </label>
-          ))}
+          {MAIN_FORMS.map((f) => <FormChoice key={f.id} f={f} form={form} setForm={setForm} />)}
         </div>
+        {showMore || FORMS[form].more ? (
+          <>
+            <p className="label mt-4">More forms</p>
+            <div className="grid grid-cols-2 gap-2">
+              {MORE_FORMS.map((f) => <FormChoice key={f.id} f={f} form={form} setForm={setForm} />)}
+            </div>
+          </>
+        ) : (
+          <button type="button" onClick={() => setShowMore(true)} className="mt-2 text-sm font-medium text-ink-soft underline">
+            More forms
+          </button>
+        )}
       </fieldset>
 
       {form === "ghazal" && (
@@ -69,5 +74,15 @@ export function NewJamForm({ prompt = "" }: { prompt?: string }) {
         </LineComposer>
       </div>
     </form>
+  );
+}
+
+function FormChoice({ f, form, setForm }: { f: FormDef; form: FormId; setForm: (id: FormId) => void }) {
+  return (
+    <label className={`card cursor-pointer p-3 ${form === f.id ? "outline-2 outline-marigold" : ""}`}>
+      <input type="radio" name="form" value={f.id} checked={form === f.id} onChange={() => setForm(f.id)} className="sr-only" />
+      <span className="block font-semibold">{f.name}</span>
+      <span className="block text-xs text-muted">{f.description}</span>
+    </label>
   );
 }

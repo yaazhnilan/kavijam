@@ -1,14 +1,14 @@
 # Kavijam
 
-Write poems together, one line at a time. Kavijam is a mobile-friendly web app where poets start a jam (haiku, tanka, Tamil kural or free verse), others add the next line, and the finished poem is published with every poet credited.
+Write poems together, one line at a time. Kavijam is a mobile-friendly web app where you tap Jam and write one line, writers from anywhere add the next ones, and the finished poem is published with every poet credited.
 
 ## What's in v1
 
-- **Accounts:** everyone signs up with email and password and confirms their address from an email link. Password reset by email, change password in Settings. Google sign-in is available as an extra option.
-- **Jams:** start a jam with a form (haiku, tanka, Tamil kural, Hindi doha, Urdu sher and ghazal, Sanskrit shloka or free verse), language (English, any of the 22 Indian scheduled languages such as Hindi, Bengali, Telugu, Tamil or Urdu, or mixed), title and prompt; join from the open list, a share link or a 6-letter code; no one writes two lines in a row; live updates when a new line lands; a syllable, seer or matra counter while you type (English by vowel groups, Indian scripts by aksharas; both are estimates).
+- **Accounts:** everyone signs up with email and password and confirms their address from an email link. Password reset by email, change password in Settings. Google and Apple sign-in are available as extra options once their keys are set.
+- **Jams:** start a quick jam (3 lines, up to 17 words each) or pick a form (haiku, tanka, ghazal, free verse, and kural, doha, sher and shloka under More forms), a language (English, Spanish, French, Portuguese, German, Arabic, Hindi, Chinese, Japanese, Indonesian or mixed; older poems keep the language they were written in), title and prompt; join from the open list, a share link or a 6-letter code; no one writes two lines in a row; live updates when a new line lands; a word, syllable, seer or matra counter while you type (syllables are estimates).
 - **Feed:** Latest and Following tabs that update live (new poems slide in), pull to refresh, endless scroll, instant likes and saves, double-tap to like, share.
 - **Live typing:** poets in a jam see the next line appear as it's being typed, and who else has the jam open.
-- **Daily prompt:** one prompt a day for everyone (changes at midnight India time), on the feed and jams page, with the jams answering it.
+- **Daily prompt:** one prompt a day, changing at each writer's local midnight, on the feed and jams page, with the jams answering it.
 - **Push notifications:** opt in per device in Settings (see below).
 - **Comments:** on finished poems, live, with notifications to the poets. The writer, the poem's poets and admins can delete; anyone can report.
 - **Search:** poets by pen name or name, poems by any word or title, with a language filter.
@@ -59,7 +59,7 @@ The Admin button then appears in Settings.
 
 ## Bot poets
 
-A small script runs a few bot poets (nila_bot, mazhai_bot, ilai_bot, kaatru_bot) so the app never feels empty. They start jams, take turns adding lines from a hand-written line bank (English haiku/tanka/free verse and Tamil kural lines; they only join English, Tamil or mixed jams), and add a line to a person's jam that has been waiting a while. Bots are always labelled "bot" on poems and profiles, and they can't send or receive messages.
+A small script runs a few bot poets (luna_bot, river_bot, haru_bot, sol_bot) so the app never feels empty. They start jams, take turns adding lines from a hand-written line bank (English, Spanish and French lines; they only join quick jams, haiku, tanka and free verse in those languages or mixed), and add a line to a person's jam that has been waiting a while. Bots are always labelled "bot" on poems and profiles, and they can't send or receive messages.
 
 ```bash
 npm run bots              # keeps running, one round every 30 seconds

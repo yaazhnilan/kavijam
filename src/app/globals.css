@@ -1,44 +1,49 @@
 @import "tailwindcss";
 
 :root {
-  --paper: #faf6ef;
-  --paper-2: #f2ebdf;
-  --card: #fffdf8;
-  --ink: #1f2147;
-  --ink-soft: #4b4f7a;
-  --muted: #7d7d97;
-  --rule: #e4dccd;
-  --marigold: #e39a2d;
-  --marigold-ink: #7a4d08;
-  --danger: #b3403a;
-  --ok: #2f7a4f;
-  --tint-1: #c2552d;
-  --tint-2: #2d6fa8;
-  --tint-3: #6d8b2d;
-  --tint-4: #8a3d9c;
-  --tint-5: #1f8a80;
-  --tint-6: #b8862b;
+  /* From the plain jamming design in Figma */
+  --paper: #f3f2f8;
+  --paper-2: #e9e8f2;
+  --card: #ffffff;
+  --ink: #16163f;
+  --ink-soft: #46477a;
+  --muted: #8a8aae;
+  --rule: #dddcea;
+  --marigold: #f2b21b;
+  --on-marigold: #16163f;
+  --marigold-ink: #8a5a00;
+  --danger: #c23a2b;
+  --ok: #1f8a6e;
+  --tint-1: #d2402f;
+  --tint-2: #127a82;
+  --tint-3: #6a4bc4;
+  --tint-4: #b5641c;
+  --tint-5: #2f7d32;
+  --tint-6: #c2417a;
+  --shadow: 0 10px 30px -14px rgba(22, 22, 63, 0.35);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #13142a;
-    --paper-2: #1c1e3a;
-    --card: #1a1c36;
-    --ink: #f1ebdd;
-    --ink-soft: #c9c5dc;
-    --muted: #9391ad;
-    --rule: #2f3156;
-    --marigold: #f0b552;
-    --marigold-ink: #f7d08a;
+    --paper: #101127;
+    --paper-2: #1a1b36;
+    --card: #191a34;
+    --ink: #f1f0fa;
+    --ink-soft: #c4c4e0;
+    --muted: #8f8fb5;
+    --rule: #2c2d52;
+    --marigold: #f2b21b;
+    --on-marigold: #16163f;
+    --marigold-ink: #f6cd6a;
     --danger: #f08178;
-    --ok: #7fd1a0;
-    --tint-1: #f08a63;
-    --tint-2: #7fb6e8;
-    --tint-3: #b2cf6e;
-    --tint-4: #d39be0;
-    --tint-5: #6fd3c8;
-    --tint-6: #e8c07a;
+    --ok: #4cc39f;
+    --tint-1: #f07a6b;
+    --tint-2: #4fc0c8;
+    --tint-3: #a993f0;
+    --tint-4: #e8a060;
+    --tint-5: #7fc983;
+    --tint-6: #ef8ab5;
+    --shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.6);
   }
 }
 
@@ -52,10 +57,11 @@
   --color-rule: var(--rule);
   --color-marigold: var(--marigold);
   --color-marigold-ink: var(--marigold-ink);
+  --color-on-marigold: var(--on-marigold);
   --color-danger: var(--danger);
   --color-ok: var(--ok);
-  --font-sans: "Inter", "Noto Sans Tamil", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Telugu", "Noto Sans Gujarati", "Noto Sans Gurmukhi", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Oriya", "Noto Sans Ol Chiki", "Noto Sans Meetei Mayek", "Noto Naskh Arabic", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Fraunces", "Noto Serif Tamil", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Telugu", "Noto Sans Gujarati", "Noto Sans Gurmukhi", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Oriya", "Noto Sans Ol Chiki", "Noto Sans Meetei Mayek", "Noto Naskh Arabic", ui-serif, Georgia, serif;
+  --font-sans: "Bricolage Grotesque", "Noto Sans Tamil", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Telugu", "Noto Sans Gujarati", "Noto Sans Gurmukhi", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Oriya", "Noto Sans Ol Chiki", "Noto Sans Meetei Mayek", "Noto Naskh Arabic", "Noto Sans SC", "Noto Sans JP", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", "Noto Serif Tamil", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Telugu", "Noto Sans Gujarati", "Noto Sans Gurmukhi", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Oriya", "Noto Sans Ol Chiki", "Noto Sans Meetei Mayek", "Noto Naskh Arabic", "Noto Sans SC", "Noto Sans JP", ui-serif, Georgia, serif;
 }
 
 html {
@@ -70,14 +76,18 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* The palm-leaf strip that holds a poem: one ruled row per line */
-.leaf {
-  background: var(--card);
-  border: 1px solid var(--rule);
-  border-radius: 1.25rem 0.5rem 1.25rem 0.5rem;
+/* A writer's initial, tinted by --t */
+.poet-dot {
+  display: inline-flex; flex: none; align-items: center; justify-content: center;
+  width: 1.5rem; height: 1.5rem; border-radius: 999px;
+  font-family: var(--font-sans); font-size: 0.72rem; font-weight: 600;
+  color: var(--t); background: color-mix(in srgb, var(--t) 14%, transparent);
 }
 
-.leaf > li + li { border-top: 1px solid var(--rule); }
+/* Progress dashes: one per line, filled when written */
+.dashes { display: inline-flex; gap: 4px; }
+.dashes > i { display: block; width: 16px; height: 4px; border-radius: 2px; background: var(--rule); }
+.dashes > i.on { background: var(--marigold); }
 
 .btn {
   display: inline-flex;
@@ -92,7 +102,7 @@ body {
   transition: opacity 0.15s, background 0.15s;
 }
 .btn:disabled { opacity: 0.5; }
-.btn-primary { background: var(--marigold); color: #241503; }
+.btn-primary { background: var(--marigold); color: var(--on-marigold); }
 .btn-ink { background: var(--ink); color: var(--paper); }
 .btn-ghost { border: 1px solid var(--rule); color: var(--ink); background: transparent; }
 .btn-ghost:hover { background: var(--paper-2); }
@@ -114,22 +124,23 @@ body {
   border: 1px solid var(--rule); border-radius: 999px;
   padding: 0.15rem 0.6rem; font-size: 0.75rem; color: var(--ink-soft);
 }
-.card { background: var(--card); border: 1px solid var(--rule); border-radius: 1rem; }
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 1.25rem; }
+.sheet { background: var(--card); border-radius: 1.5rem; box-shadow: 0 1px 0 var(--rule); }
 
 /* Poem posters and the live feed */
 html { overscroll-behavior-y: contain; }
-.poem-poster { content-visibility: auto; contain-intrinsic-size: auto 420px; }
-.poster-btn {
-  display: inline-flex; align-items: center; gap: 0.35rem;
+.poem-card { content-visibility: auto; contain-intrinsic-size: auto 260px; }
+.icon-btn {
+  display: inline-flex; align-items: center; gap: 0.4rem;
   min-height: 2.25rem; min-width: 2.25rem; justify-content: center;
-  border-radius: 999px; padding: 0.35rem 0.7rem;
-  background: rgba(255, 255, 255, 0.12); font-size: 0.85rem; font-weight: 600;
+  border-radius: 999px; padding: 0.25rem 0.35rem;
+  color: var(--ink-soft); font-size: 0.85rem; font-weight: 500;
   transition: background 0.15s, transform 0.15s;
 }
-.poster-btn:hover { background: rgba(255, 255, 255, 0.2); }
-.poster-btn:active { transform: scale(0.92); }
+.icon-btn:hover { background: var(--paper-2); }
+.icon-btn:active { transform: scale(0.92); }
 .heart-on { display: inline-block; animation: heart-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
-.heart-burst { color: #f7c25c; transform: translate(-50%, -50%); animation: heart-burst 0.8s ease-out forwards; text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3); }
+.heart-burst { color: var(--tint-1); transform: translate(-50%, -50%); animation: heart-burst 0.8s ease-out forwards; text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3); }
 .poem-enter { animation: poem-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .skeleton { background: linear-gradient(90deg, var(--paper-2) 25%, var(--rule) 50%, var(--paper-2) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 

@@ -2,12 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import { draftSender } from "@/lib/typing";
-import { countUnits, FORMS } from "@/lib/forms";
+import { countUnits, countWords, FORMS } from "@/lib/forms";
 import type { FormId } from "@/lib/types";
 import { SubmitButton } from "./SubmitButton";
 
 export function LineCounter({ text, form, position }: { text: string; form: FormId; position: number }) {
   const def = FORMS[form];
+  if (def.wordLimit) {
+    const n = countWords(text);
+    return (
+      <span className={`text-xs ${n > def.wordLimit ? "font-semibold text-danger" : "text-muted"}`} aria-live="polite">
+        {n} / {def.wordLimit} words
+      </span>
+    );
+  }
   if (!def.unit) return <span className="text-xs text-muted">{text.length}/200</span>;
   const target = def.pattern?.[position - 1];
   const n = countUnits(text, def.unit);

@@ -3,23 +3,34 @@ import type { FormId } from "./types";
 export type FormDef = {
   id: FormId;
   name: string;
-  /** The form's name in its own script. */
-  nativeName?: string;
   description: string;
   /** Fixed number of lines, or null when the starter chooses. */
   lines: number | null;
   /** Target units per line. */
   pattern?: number[];
   unit: "syllables" | "seers" | "matras" | null;
-  /** Language picked by default when someone chooses this form. */
-  defaultLanguage?: string;
+  /** Most words allowed in one line. */
+  wordLimit?: number;
   /** Written in two-line couplets (shown with a gap after each pair). */
   couplets?: boolean;
   /** For forms where the starter picks the length: allowed line counts. */
   lineChoices?: number[];
+  /** Listed under "More forms" instead of with the main choices. */
+  more?: boolean;
 };
 
+/** Most words in one line of a quick jam. Keep in sync with supabase/migrations. */
+export const QUICK_WORD_LIMIT = 17;
+
 export const FORMS: Record<FormId, FormDef> = {
+  quick: {
+    id: "quick",
+    name: "Quick jam",
+    description: `Three writers, one line each, up to ${QUICK_WORD_LIMIT} words a line.`,
+    lines: 3,
+    unit: null,
+    wordLimit: QUICK_WORD_LIMIT,
+  },
   haiku: {
     id: "haiku",
     name: "Haiku",
@@ -36,58 +47,14 @@ export const FORMS: Record<FormId, FormDef> = {
     pattern: [5, 7, 5, 7, 7],
     unit: "syllables",
   },
-  kural: {
-    id: "kural",
-    name: "Kural",
-    nativeName: "குறள்",
-    description: "Two lines: four seers (words) then three, in the style of the Thirukkural.",
-    lines: 2,
-    pattern: [4, 3],
-    unit: "seers",
-    defaultLanguage: "ta",
-    couplets: true,
-  },
-  doha: {
-    id: "doha",
-    name: "Doha",
-    nativeName: "दोहा",
-    description: "A couplet of two lines, each 24 matras (13 + 11), as in Kabir and Tulsidas.",
-    lines: 2,
-    pattern: [24, 24],
-    unit: "matras",
-    defaultLanguage: "hi",
-    couplets: true,
-  },
-  sher: {
-    id: "sher",
-    name: "Sher",
-    nativeName: "شعر",
-    description: "A single couplet: two lines that make one complete thought.",
-    lines: 2,
-    unit: null,
-    defaultLanguage: "ur",
-    couplets: true,
-  },
   ghazal: {
     id: "ghazal",
     name: "Ghazal",
-    nativeName: "غزل",
     description: "Three to six couplets sharing a refrain. Each couplet stands on its own.",
     lines: null,
     lineChoices: [6, 8, 10, 12],
     unit: null,
-    defaultLanguage: "ur",
     couplets: true,
-  },
-  shloka: {
-    id: "shloka",
-    name: "Shloka",
-    nativeName: "श्लोक",
-    description: "Four quarters of 8 syllables each (anushtubh), the verse of the epics.",
-    lines: 4,
-    pattern: [8, 8, 8, 8],
-    unit: "syllables",
-    defaultLanguage: "sa",
   },
   free: {
     id: "free",
@@ -96,16 +63,70 @@ export const FORMS: Record<FormId, FormDef> = {
     lines: null,
     unit: null,
   },
+  kural: {
+    id: "kural",
+    name: "Kural",
+    description: "A couplet of seven words: four, then three.",
+    lines: 2,
+    pattern: [4, 3],
+    unit: "seers",
+    couplets: true,
+    more: true,
+  },
+  doha: {
+    id: "doha",
+    name: "Doha",
+    description: "A rhyming couplet, each line split 13 + 11 beats.",
+    lines: 2,
+    pattern: [24, 24],
+    unit: "matras",
+    couplets: true,
+    more: true,
+  },
+  sher: {
+    id: "sher",
+    name: "Sher",
+    description: "A single couplet: two lines that make one complete thought.",
+    lines: 2,
+    unit: null,
+    couplets: true,
+    more: true,
+  },
+  shloka: {
+    id: "shloka",
+    name: "Shloka",
+    description: "Four quarters of 8 syllables each.",
+    lines: 4,
+    pattern: [8, 8, 8, 8],
+    unit: "syllables",
+    more: true,
+  },
 };
 
+export const MAIN_FORMS = Object.values(FORMS).filter((f) => !f.more);
+export const MORE_FORMS = Object.values(FORMS).filter((f) => f.more);
+
 /**
- * Languages a jam can be written in: English first, then the 22 languages of
- * India's Eighth Schedule (roughly by number of speakers), then "mixed".
- * Keep in sync with the check constraint in supabase/migrations.
+ * Languages a new jam can be written in: the launch list, then "mixed".
+ * More are added by demand. Keep in sync with the check constraint in
+ * supabase/migrations.
  */
 export const LANGUAGES = {
   en: "English",
+  es: "Spanish · Español",
+  fr: "French · Français",
+  pt: "Portuguese · Português",
+  de: "German · Deutsch",
+  ar: "Arabic · العربية",
   hi: "Hindi · हिन्दी",
+  zh: "Chinese · 中文",
+  ja: "Japanese · 日本語",
+  id: "Indonesian · Bahasa Indonesia",
+  mixed: "Mixed languages",
+} as const;
+
+/** Languages of older poems. They still display, but new jams use LANGUAGES. */
+const EARLIER_LANGUAGES = {
   bn: "Bengali · বাংলা",
   mr: "Marathi · मराठी",
   te: "Telugu · తెలుగు",
@@ -127,12 +148,21 @@ export const LANGUAGES = {
   mni: "Manipuri · ꯃꯤꯇꯩꯂꯣꯟ",
   brx: "Bodo · बड़ो",
   sa: "Sanskrit · संस्कृतम्",
-  mixed: "Mixed languages",
 } as const;
 
-export type LanguageId = keyof typeof LANGUAGES;
-export const LANGUAGE_IDS = Object.keys(LANGUAGES) as LanguageId[];
-export const isLanguage = (id: string): id is LanguageId => id in LANGUAGES;
+export const ALL_LANGUAGES = { ...LANGUAGES, ...EARLIER_LANGUAGES };
+
+export type LanguageId = keyof typeof ALL_LANGUAGES;
+export type LaunchLanguageId = keyof typeof LANGUAGES;
+export const LANGUAGE_IDS = Object.keys(LANGUAGES) as LaunchLanguageId[];
+/** Any language a poem may carry, including older ones. */
+export const isLanguage = (id: string): id is LanguageId => id in ALL_LANGUAGES;
+/** A language a new jam or profile can choose. */
+export const isLaunchLanguage = (id: string): id is LaunchLanguageId => id in LANGUAGES;
+export const languageName = (id: string) => ALL_LANGUAGES[id as LanguageId] ?? id;
+
+/** Words in one line. Text without spaces between words (Chinese, Japanese) counts as one. */
+export const countWords = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 
 /** Rough English syllable count for one word. */
 export function countWordSyllables(word: string): number {
@@ -148,7 +178,7 @@ export function countWordSyllables(word: string): number {
 }
 
 const LATIN = /[a-z]/i;
-// Brahmic scripts used for Indian languages (Devanagari … Malayalam, Ol Chiki, Meetei Mayek).
+// Brahmic scripts (Devanagari … Malayalam, Ol Chiki, Meetei Mayek) (Devanagari … Malayalam, Ol Chiki, Meetei Mayek).
 const BRAHMIC = /[\u0900-\u0D7F\u1C50-\u1C7F\uABC0-\uABFF]/;
 // Vowel-killer signs (virama / halant / pulli): the letter before one has no vowel of its own.
 const VIRAMA = /[\u094D\u09CD\u0A4D\u0ACD\u0B4D\u0BCD\u0C4D\u0CCD\u0D4D\uABED]/;
@@ -156,7 +186,7 @@ const VIRAMA = /[\u094D\u09CD\u0A4D\u0ACD\u0B4D\u0BCD\u0C4D\u0CCD\u0D4D\uABED]/;
 const CHILLU = /[\u0D54-\u0D56\u0D7A-\u0D7F]/;
 
 /**
- * Rough syllable count for one word in an Indian script: one per akshara,
+ * Rough syllable count for one word in a Brahmic script: one per akshara,
  * i.e. each consonant or independent vowel that isn't silenced by a virama.
  */
 export function countAksharas(word: string): number {
@@ -209,7 +239,7 @@ const DEVANAGARI = /[\u0900-\u097F]/;
 /**
  * Seers (kural) are counted as words. Matras (doha) are counted for
  * Devanagari; other scripts fall back to syllables. Syllables are counted per word:
- * English by vowel groups, Indian scripts by aksharas, and anything else
+ * Latin script by vowel groups, Brahmic scripts by aksharas, and anything else
  * (for example Urdu, Kashmiri or Sindhi, whose short vowels aren't written)
  * as one per word. All of these are estimates.
  */

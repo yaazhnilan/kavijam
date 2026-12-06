@@ -104,14 +104,14 @@ d("jams", () => {
     expect(direct.error).toBeTruthy();
   });
 
-  it("accepts English and Indian languages, and rejects unknown ones", async () => {
-    for (const lang of ["hi", "ur", "sat", "mni"]) {
+  it("accepts launch languages and older ones, and rejects unknown ones", async () => {
+    for (const lang of ["es", "ja", "zh", "id", "ta"]) {
       const res = await a.db.rpc("create_jam", { p_form: "free", p_language: lang, p_title: "", p_prompt: "", p_line_count: 2, p_first_line: "" });
       expect(res.error).toBeNull();
     }
     const bad = await a.db.rpc("create_jam", { p_form: "free", p_language: "xx", p_title: "", p_prompt: "", p_line_count: 2, p_first_line: "" });
     expect(bad.error).toBeTruthy();
-    expect((await a.db.from("profiles").update({ languages: ["en", "hi", "bn"] }).eq("id", a.id)).error).toBeNull();
+    expect((await a.db.from("profiles").update({ languages: ["en", "es", "bn"] }).eq("id", a.id)).error).toBeNull();
     expect((await a.db.from("profiles").update({ languages: ["en", "klingon"] }).eq("id", a.id)).error).toBeTruthy();
   });
 
@@ -340,7 +340,7 @@ d("rate limits", () => {
   });
 });
 
-d("indian forms", () => {
+d("more forms", () => {
   it("fixes line counts for doha, sher and shloka, and keeps ghazals to whole couplets", async () => {
     const a = await poet();
     const count = async (form: string, n: number) => {
@@ -354,6 +354,22 @@ d("indian forms", () => {
     expect(await count("ghazal", 7)).toBe(6);
     expect(await count("ghazal", 20)).toBe(12);
     expect(await count("ghazal", 2)).toBe(6);
+  });
+});
+
+d("quick jam", () => {
+  it("has three lines and refuses a line over 17 words", async () => {
+    const [a, b] = await Promise.all([poet(), poet()]);
+    const long = Array.from({ length: 18 }, (_, i) => `w${i}`).join(" ");
+    const tooLong = await a.db.rpc("create_jam", { p_form: "quick", p_language: "en", p_title: "", p_prompt: "", p_line_count: 9, p_first_line: long });
+    expect(tooLong.error?.message).toMatch(/17 words/);
+    const { data: id, error } = await a.db.rpc("create_jam", { p_form: "quick", p_language: "en", p_title: "", p_prompt: "", p_line_count: 9, p_first_line: "a train leaves at dawn" });
+    expect(error).toBeNull();
+    expect((await admin.from("jams").select("line_count").eq("id", id).single()).data!.line_count).toBe(3);
+    expect((await b.db.rpc("join_jam", { p_jam: id })).error).toBeNull();
+    expect((await b.db.rpc("add_line", { p_jam: id, p_body: long })).error?.message).toMatch(/17 words/);
+    const seventeen = long.split(" ").slice(0, 17).join(" ");
+    expect((await b.db.rpc("add_line", { p_jam: id, p_body: seventeen })).error).toBeNull();
   });
 });
 

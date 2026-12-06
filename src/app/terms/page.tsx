@@ -6,7 +6,7 @@ export default function Terms() {
   return (
     <main className="mx-auto max-w-2xl space-y-4 px-6 py-12 leading-relaxed">
       <Link href="/" className="text-sm text-muted">← Kavijam</Link>
-      <h1 className="font-serif text-3xl font-semibold">Terms of use</h1>
+      <h1 className="text-3xl font-semibold">Terms of use</h1>
       <p className="rounded-xl bg-paper-2 p-3 text-sm text-ink-soft">Draft for review before launch.</p>
       <ol className="list-decimal space-y-3 pl-5">
         <li>You must be 13 or older to use Kavijam.</li>

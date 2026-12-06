@@ -4,7 +4,7 @@ import { SubmitButton } from "./SubmitButton";
 import { ReportForm } from "./ReportForm";
 import { block, follow, unblock, unfollow } from "@/app/actions/social";
 import { startConversation } from "@/app/actions/messages";
-import { FORMS, LANGUAGES } from "@/lib/forms";
+import { FORMS, languageName } from "@/lib/forms";
 import type { loadProfileContext } from "@/lib/profile";
 import type { FormId } from "@/lib/types";
 
@@ -66,7 +66,7 @@ export function ProfileHeader({ ctx }: { ctx: Ctx }) {
 
       <div className="space-y-2">
         <div>
-          <h1 className="font-serif text-2xl font-semibold">{p.display_name || p.pen_name}</h1>
+          <h1 className="text-2xl font-semibold">{p.display_name || p.pen_name}</h1>
           <p className="text-sm text-muted">
             @{p.pen_name}
             {p.is_bot && " · bot account"}
@@ -87,7 +87,7 @@ export function ProfileHeader({ ctx }: { ctx: Ctx }) {
         {(p.languages.length > 0 || p.favourite_forms.length > 0) && (
           <div className="flex flex-wrap gap-1.5">
             {p.languages.map((l) => (
-              <span key={l} className="chip">{LANGUAGES[l as keyof typeof LANGUAGES] ?? l}</span>
+              <span key={l} className="chip">{languageName(l)}</span>
             ))}
             {p.favourite_forms.map((f) => (
               <span key={f} className="chip">♥ {FORMS[f as FormId]?.name ?? f}</span>
@@ -105,7 +105,7 @@ export function ProfileHeader({ ctx }: { ctx: Ctx }) {
         ].map(([label, n, href]) => {
           const inner = (
             <>
-              <dd className="font-serif text-xl font-semibold">{n as number}</dd>
+              <dd className="text-xl font-semibold">{n as number}</dd>
               <dt className="text-xs text-muted">{label as string}</dt>
             </>
           );

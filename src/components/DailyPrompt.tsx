@@ -1,21 +1,23 @@
 import Link from "next/link";
-import { promptForDay } from "@/lib/prompts";
 
-/** Today's prompt, shown on the feed and the jams page. */
-export function DailyPrompt({ jamsToday = 0 }: { jamsToday?: number }) {
-  const prompt = promptForDay();
+/** Today's prompt strip. Tapping it starts a jam on the prompt. */
+export function DailyPrompt({ prompt, jamsToday = 0 }: { prompt: string; jamsToday?: number }) {
   return (
-    <section className="flex items-center gap-4 rounded-2xl border border-marigold/50 bg-marigold/15 p-4" aria-label="Today's prompt">
-      <div className="min-w-0 flex-1">
-        <p className="text-[0.7rem] font-semibold uppercase tracking-wider text-marigold-ink">Today&apos;s prompt</p>
-        <p className="font-serif text-lg leading-snug">{prompt}</p>
-        {jamsToday > 0 && (
-          <Link href="/jams#today" className="text-xs text-ink-soft underline">
-            {jamsToday} {jamsToday === 1 ? "jam is" : "jams are"} writing about this
-          </Link>
-        )}
-      </div>
-      <Link href={`/jams/new?prompt=${encodeURIComponent(prompt)}`} className="btn btn-primary shrink-0">Write</Link>
+    <section aria-label="Today's prompt" className="space-y-1">
+      <Link href={`/jams/new?prompt=${encodeURIComponent(prompt)}`} className="flex min-h-[46px] items-center gap-2.5 rounded-2xl bg-marigold px-4 py-3 text-on-marigold active:scale-[0.99]">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M20 4C12 5 7 10 6 18l-2 2M6 18c5-1 9-5 10-10" />
+        </svg>
+        <span className="min-w-0 flex-1 text-[0.95rem] font-semibold">Today&apos;s prompt: {prompt}</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m9 6 6 6-6 6" />
+        </svg>
+      </Link>
+      {jamsToday > 0 && (
+        <Link href="/jams#today" className="block px-1 text-xs text-ink-soft underline">
+          {jamsToday} open {jamsToday === 1 ? "jam is" : "jams are"} writing about this
+        </Link>
+      )}
     </section>
   );
 }

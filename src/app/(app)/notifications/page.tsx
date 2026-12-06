@@ -27,7 +27,7 @@ export default async function Notifications() {
 
   return (
     <div className="space-y-4">
-      <h1 className="font-serif text-2xl font-semibold">Notifications</h1>
+      <h1 className="text-2xl font-semibold">Notifications</h1>
       {items.length === 0 && <p className="text-muted">Nothing yet. Start a jam or follow some poets.</p>}
       <ul className="divide-y divide-rule">
         {items.map((n) => {

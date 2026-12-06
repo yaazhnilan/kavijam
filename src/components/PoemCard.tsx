@@ -2,48 +2,42 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { FORMS, LANGUAGES } from "@/lib/forms";
+import { FORMS, languageName } from "@/lib/forms";
 import { authorTints, timeAgo } from "@/lib/queries";
 import type { Jam, MiniProfile } from "@/lib/types";
 import { browserClient, myId } from "@/lib/supabase/client";
 import { togglePin } from "@/app/actions/profile";
 
-/** Deep two-tone backdrops. Each poem gets one, picked from its id, so it keeps it everywhere. */
-const MOODS = [
-  ["#23255c", "#6a3a8a"], // dusk
-  ["#8f4313", "#5e1a2b"], // ember
-  ["#134656", "#1d6a66"], // monsoon
-  ["#2c531d", "#17433a"], // leaf
-  ["#1b2a4a", "#2b5f93"], // night sea
-  ["#6f1f43", "#36205a"], // jamun
-] as const;
-
-function moodFor(id: string) {
-  let h = 0;
-  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return MOODS[h % MOODS.length];
+function Dot({ name, tint }: { name: string; tint: number }) {
+  return (
+    <span className="poet-dot" style={{ "--t": `var(--tint-${tint})` } as React.CSSProperties} aria-hidden="true">
+      {name.slice(0, 1).toUpperCase()}
+    </span>
+  );
 }
 
-/** The ruled strip used while a jam is being written: one row per line, tinted by poet. */
-export function PoemLines({ jam }: { jam: Jam }) {
+/** The lines of a poem, each with its writer's initial. */
+export function PoemLines({ jam, size = "lg" }: { jam: Jam; size?: "lg" | "md" }) {
   const tints = authorTints(jam);
+  const form = FORMS[jam.form];
   return (
-    <ol className="leaf px-5 py-3 font-serif">
+    <ol className="space-y-2">
       {jam.lines.map((l) => {
         const tint = tints.get(l.author_id ?? "gone") ?? 1;
+        const who = l.author ? `${l.author.pen_name}${l.author.is_bot ? " (bot)" : ""}` : "former poet";
         return (
-          <li key={l.id} className="flex min-h-[2.2rem] items-baseline justify-between gap-3 py-1">
-            <span dir="auto" className="text-[1.08rem] leading-snug" style={{ borderInlineStart: `3px solid var(--tint-${tint})`, paddingInlineStart: "0.6rem" }}>
-              {l.body}
-            </span>
+          <li key={l.id} className={`flex items-start gap-2.5 ${form.couplets && l.position % 2 === 0 && l.position < jam.line_count ? "pb-3" : ""}`}>
             {l.author ? (
-              <Link href={`/u/${l.author.pen_name}`} className="shrink-0 font-sans text-xs font-medium hover:underline" style={{ color: `var(--tint-${tint})` }}>
-                {l.author.pen_name}
-                {l.author.is_bot && <span className="ml-1 rounded bg-paper-2 px-1 text-[0.6rem] uppercase tracking-wide text-muted">bot</span>}
+              <Link href={`/u/${l.author.pen_name}`} title={who} className="mt-[0.2rem]" onClick={(e) => e.stopPropagation()}>
+                <Dot name={l.author.display_name || l.author.pen_name} tint={tint} />
               </Link>
             ) : (
-              <span className="shrink-0 font-sans text-xs text-muted">former poet</span>
+              <span className="mt-[0.2rem]"><Dot name="?" tint={tint} /></span>
             )}
+            <p dir="auto" className={`font-serif leading-[1.2] ${size === "lg" ? "text-[1.45rem]" : "text-[1.25rem]"}`}>
+              {l.body}
+              <span className="sr-only"> by {who}</span>
+            </p>
           </li>
         );
       })}
@@ -57,24 +51,13 @@ function poetsOf(jam: Jam): MiniProfile[] {
   return [...seen.values()];
 }
 
-function Initial({ p, ring }: { p: MiniProfile; ring: string }) {
-  const name = p.display_name || p.pen_name;
-  return p.avatar_url ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={p.avatar_url} alt="" className="h-7 w-7 rounded-full object-cover" style={{ boxShadow: `0 0 0 2px ${ring}` }} />
-  ) : (
-    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/20 font-serif text-xs font-semibold" style={{ boxShadow: `0 0 0 2px ${ring}` }}>
-      {name.slice(0, 1).toUpperCase()}
-    </span>
-  );
-}
-
 export function PoemCard({
   jam,
   liked = false,
   saved = false,
   pinned,
   fresh = false,
+  showJoin = true,
 }: {
   jam: Jam;
   liked?: boolean;
@@ -83,9 +66,10 @@ export function PoemCard({
   pinned?: boolean;
   /** Plays the arrival animation (a poem that just landed in the live feed). */
   fresh?: boolean;
+  /** Show the Join button on open jams (off on the jam's own page). */
+  showJoin?: boolean;
 }) {
   const form = FORMS[jam.form];
-  const [from, to] = moodFor(jam.id);
   const poets = poetsOf(jam);
   const finished = jam.status === "finished";
   const [isLiked, setLiked] = useState(liked);
@@ -149,89 +133,76 @@ export function PoemCard({
     }
   }
 
+  const comments = jam.comments?.[0]?.count ?? 0;
+
   return (
-    <article
-      data-testid="poem-card"
-      className={`poem-poster relative overflow-hidden rounded-[1.75rem] text-[#fbf6ec] shadow-[0_10px_30px_-12px_rgba(20,16,40,0.55)] ${fresh ? "poem-enter" : ""}`}
-      style={{ background: `radial-gradient(120% 80% at 100% 0%, rgba(240,181,82,0.28), transparent 55%), linear-gradient(155deg, ${from}, ${to})` }}
-    >
-      <LeafWatermark />
-      <header className="relative flex items-center gap-2 px-5 pt-5 text-[0.72rem] font-medium">
-        <span className="rounded-full bg-white/15 px-2.5 py-1 backdrop-blur-sm">
-          {form.name}
-          {form.nativeName ? ` · ${form.nativeName}` : ""}
-        </span>
-        {jam.language !== "en" && <span className="rounded-full bg-white/15 px-2.5 py-1 backdrop-blur-sm">{LANGUAGES[jam.language]}</span>}
-        <span className="ml-auto text-white/70" suppressHydrationWarning>
-          {finished ? (jam.finished_at ? timeAgo(jam.finished_at) : "") : `${jam.lines.length} of ${jam.line_count} lines`}
+    <article data-testid="poem-card" className={`poem-card sheet relative p-[18px] ${fresh ? "poem-enter" : ""}`}>
+      <header className="flex items-start gap-3">
+        <h2 className="min-w-0 flex-1 text-[1.25rem] font-semibold leading-tight">
+          <Link href={`/jams/${jam.id}`}>{jam.title || `Untitled ${form.name.toLowerCase()}`}</Link>{" "}
+          <span className="whitespace-nowrap align-middle text-xs font-normal text-muted">
+            {form.name}
+            {jam.language !== "en" && ` · ${languageName(jam.language).split(" · ")[0]}`}
+          </span>
+        </h2>
+        <span className="dashes mt-2 shrink-0" role="img" aria-label={`${jam.lines.length} of ${jam.line_count} lines written`}>
+          {Array.from({ length: jam.line_count }, (_, i) => <i key={i} className={i < jam.lines.length ? "on" : ""} />)}
         </span>
       </header>
+      {jam.prompt && <p className="mt-1 text-sm italic text-muted">{jam.prompt}</p>}
 
-      <Link href={`/jams/${jam.id}`} className="relative block px-6 pb-2 pt-5 text-center" onDoubleClick={(e) => { e.preventDefault(); if (finished) toggleLike(true); }}>
-        <h2 className="font-serif text-[1.35rem] font-semibold leading-tight">{jam.title || `Untitled ${form.name.toLowerCase()}`}</h2>
-        {jam.prompt && <p className="mt-1 text-sm italic text-white/70">{jam.prompt}</p>}
-        <ol className="mx-auto mt-5 max-w-md space-y-3 font-serif">
-          {jam.lines.map((l) => (
-            <li key={l.id} className={form.couplets && l.position % 2 === 0 && l.position < jam.line_count ? "pb-4" : ""}>
-              <p dir="auto" className="text-[1.2rem] leading-snug">{l.body}</p>
-              <p className="mt-0.5 font-sans text-[0.68rem] tracking-wide text-white/60">
-                {l.author ? `${l.author.pen_name}${l.author.is_bot ? " · bot" : ""}` : "former poet"}
-              </p>
-            </li>
-          ))}
-          {!finished &&
-            Array.from({ length: Math.max(0, jam.line_count - jam.lines.length) }, (_, i) => (
-              <li key={`gap-${i}`} aria-hidden="true" className="mx-auto h-[1.6rem] w-2/3 rounded-full border border-dashed border-white/25" />
-            ))}
-        </ol>
+      <div className="relative mt-3" onDoubleClick={() => { if (finished) toggleLike(true); }}>
+        <PoemLines jam={jam} />
+        {!finished && (
+          <p className="mt-2 flex items-center gap-1.5 text-xs text-ok">
+            <span className="h-1.5 w-1.5 rounded-full bg-ok" aria-hidden="true" />
+            Line {jam.lines.length + 1} of {jam.line_count} is open
+          </p>
+        )}
         {burst > 0 && <span key={burst} className="heart-burst pointer-events-none absolute left-1/2 top-1/2 text-6xl" aria-hidden="true">♥</span>}
-      </Link>
+      </div>
 
-      <div className="relative mt-3 flex flex-wrap items-center gap-2 px-5 pb-4">
-        <div className="flex -space-x-2">
-          {poets.slice(0, 5).map((p) => (
-            <Link key={p.id} href={`/u/${p.pen_name}`} title={p.pen_name}>
-              <Initial p={p} ring={to} />
-            </Link>
-          ))}
-        </div>
-        {poets.length === 1 && <span className="truncate text-xs text-white/75">{poets[0].pen_name}</span>}
-        <span className="sr-only">{poets.length} poets</span>
-
-        {finished && (
-          <div className="ml-auto flex items-center gap-1">
-            <button onClick={() => toggleLike()} aria-pressed={isLiked} aria-label={isLiked ? "Unlike" : "Like"} className="poster-btn">
-              <span className={isLiked ? "heart-on text-[#f7c25c]" : ""}>{isLiked ? "♥" : "♡"}</span>
+      <footer className="mt-3 flex items-center gap-1">
+        {finished ? (
+          <>
+            <button onClick={() => toggleLike()} aria-pressed={isLiked} aria-label={isLiked ? "Unlike" : "Like"} className="icon-btn -ml-1.5">
+              <HeartIcon filled={isLiked} />
               <span className="tabular-nums">{count}</span>
             </button>
-            <Link href={`/jams/${jam.id}#comments-h`} aria-label={`Comments (${jam.comments?.[0]?.count ?? 0})`} className="poster-btn">
+            <Link href={`/jams/${jam.id}#comments-h`} aria-label={`Comments (${comments})`} className="icon-btn">
               <CommentIcon />
-              <span className="tabular-nums">{jam.comments?.[0]?.count ?? 0}</span>
+              <span className="tabular-nums">{comments}</span>
             </Link>
-            <button onClick={toggleSave} aria-pressed={isSaved} aria-label={isSaved ? "Unsave" : "Save"} className="poster-btn">
+            <span className="ml-auto text-xs text-muted" suppressHydrationWarning>{jam.finished_at ? timeAgo(jam.finished_at) : ""}</span>
+            <button onClick={toggleSave} aria-pressed={isSaved} aria-label={isSaved ? "Unsave" : "Save"} className="icon-btn">
               <BookmarkIcon filled={isSaved} />
             </button>
-            <button onClick={share} aria-label="Share" className="poster-btn">
+            <button onClick={share} aria-label="Share" className="icon-btn -mr-1.5">
               <ShareIcon />
             </button>
             {pinned !== undefined && (
               <form action={togglePin}>
                 <input type="hidden" name="jam_id" value={jam.id} />
-                <button className="poster-btn text-xs">{pinned ? "Unpin" : "Pin"}</button>
+                <button className="btn btn-ghost px-3 py-1 text-xs">{pinned ? "Unpin" : "Pin"}</button>
               </form>
             )}
-          </div>
+          </>
+        ) : (
+          <>
+            <span className="text-xs text-muted">{poets.length} {poets.length === 1 ? "poet" : "poets"} so far</span>
+            {showJoin && <Link href={`/jams/${jam.id}`} className="btn btn-primary ml-auto px-4 py-1.5 text-[0.85rem]">Join</Link>}
+          </>
         )}
-      </div>
-      {shareNote && <p role="status" className="absolute bottom-16 right-5 rounded-full bg-black/40 px-3 py-1 text-xs">{shareNote}</p>}
+      </footer>
+      {shareNote && <p role="status" className="absolute bottom-14 right-4 rounded-full bg-ink px-3 py-1 text-xs text-paper">{shareNote}</p>}
     </article>
   );
 }
 
-function LeafWatermark() {
+function HeartIcon({ filled }: { filled: boolean }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 64 64" className="pointer-events-none absolute -bottom-6 -left-6 h-40 w-40 opacity-[0.07]">
-      <path d="M46 10C30 12 18 24 16 42c-.4 3.6-.6 7-.6 10 3-.2 6.4-.6 10-1.2C42.6 48 52 34 52 16c0-2.2-.4-4.2-1-6-1.6 0-3.2 0-5 0z" fill="currentColor" />
+    <svg viewBox="0 0 24 24" width="21" height="21" fill={filled ? "var(--tint-1)" : "none"} stroke={filled ? "var(--tint-1)" : "currentColor"} strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true" className={filled ? "heart-on" : ""}>
+      <path d="M12 20s-7.5-4.6-9.2-9.3C1.7 7.5 3.8 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.2 0 5.3 3 4.2 6.2C19.5 15.4 12 20 12 20z" />
     </svg>
   );
 }

@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { requireProfile } from "@/lib/session";
 import { JAM_SELECT, timeAgo, withSortedLines } from "@/lib/queries";
-import { FORMS, LANGUAGES } from "@/lib/forms";
+import { FORMS, languageName } from "@/lib/forms";
 import { joinByCode } from "@/app/actions/jams";
 import { SubmitButton } from "@/components/SubmitButton";
 import type { Jam } from "@/lib/types";
-import { promptForDay } from "@/lib/prompts";
+import { todaysPrompt } from "@/lib/today";
 import { DailyPrompt } from "@/components/DailyPrompt";
 
 export const metadata = { title: "Jams" };
@@ -17,9 +17,9 @@ function JamRow({ jam, mine }: { jam: Jam; mine?: boolean }) {
     <li>
       <Link href={`/jams/${jam.id}`} className="card block space-y-1 p-4 hover:bg-paper-2">
         <div className="flex items-center gap-2">
-          <span className="font-serif font-semibold">{jam.title || `Untitled ${form.name.toLowerCase()}`}</span>
+          <span className="font-semibold">{jam.title || `Untitled ${form.name.toLowerCase()}`}</span>
           <span className="chip">{form.name}</span>
-          <span className="chip">{LANGUAGES[jam.language]}</span>
+          <span className="chip">{languageName(jam.language)}</span>
           <span className="ml-auto text-xs text-muted">{timeAgo(jam.created_at)}</span>
         </div>
         {jam.prompt && <p className="text-sm italic text-ink-soft">{jam.prompt}</p>}
@@ -41,18 +41,18 @@ export default async function Jams() {
   const mineIds = new Set((memberships ?? []).map((m) => m.jam_id as string));
   const jams = ((open ?? []) as unknown as Jam[]).map(withSortedLines);
   const mine = jams.filter((j) => mineIds.has(j.id));
-  const today = promptForDay();
+  const today = await todaysPrompt();
   const todays = jams.filter((j) => !mineIds.has(j.id) && j.prompt === today);
   const others = jams.filter((j) => !mineIds.has(j.id) && j.prompt !== today);
 
   return (
     <div className="space-y-8">
       <div className="flex items-center gap-3">
-        <h1 className="font-serif text-2xl font-semibold">Jams</h1>
+        <h1 className="text-2xl font-semibold">Jams</h1>
         <Link href="/jams/new" className="btn btn-primary ml-auto">Start a jam</Link>
       </div>
 
-      <DailyPrompt />
+      <DailyPrompt prompt={today} />
 
       <form action={joinByCode} className="card flex items-end gap-2 p-4">
         <div className="flex-1">

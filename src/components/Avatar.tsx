@@ -9,7 +9,7 @@ export function Avatar({ profile, size = 36 }: { profile: Pick<MiniProfile, "pen
   return (
     <span
       aria-hidden="true"
-      className="inline-flex shrink-0 items-center justify-center rounded-full bg-paper-2 font-serif font-semibold text-ink-soft"
+      className="inline-flex shrink-0 items-center justify-center rounded-full bg-paper-2 font-semibold text-ink-soft"
       style={{ width: size, height: size, fontSize: size * 0.42 }}
     >
       {name.slice(0, 1).toUpperCase()}

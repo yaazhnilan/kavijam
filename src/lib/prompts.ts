@@ -1,6 +1,7 @@
 /**
- * Daily prompts. Everyone sees the same prompt on the same day (India time),
- * cycling through the list. Prompts are short and work in any language.
+ * Daily prompts. Everyone sees the same prompt for their own calendar day,
+ * so it changes at each writer's local midnight. Prompts are short and work
+ * in any language and place.
  */
 export const PROMPTS = [
   "The first rain of the season",
@@ -9,37 +10,37 @@ export const PROMPTS = [
   "The last train of the night",
   "Something the river remembers",
   "A kitchen at dawn",
-  "The smell of jasmine after dark",
+  "The smell of flowers after dark",
   "A letter you never sent",
-  "The colour of a festival",
+  "The colour of a celebration",
   "What the moon saw last night",
   "A street you walked every day",
   "Tea that has gone cold",
-  "A power cut in summer",
+  "A power cut on a hot night",
   "The name of a friend you lost touch with",
-  "Monsoon clouds over the city",
+  "Storm clouds over the city",
   "A lullaby half remembered",
   "Your mother tongue",
-  "The terrace at midnight",
-  "A crow on the electric wire",
+  "A rooftop at midnight",
+  "A bird on the wire",
   "Waiting at a bus stop",
   "The first day of school",
-  "A temple bell in the distance",
+  "A bell in the distance",
   "Salt and sea wind",
   "An old photograph",
-  "Hands covered in mehndi",
-  "A banyan tree",
+  "Hands that taught you something",
+  "An old tree in your neighbourhood",
   "The silence after an argument",
-  "Mangoes in May",
+  "The first fruit of summer",
   "A song on the radio",
   "Leaving home",
   "Coming home",
   "The market at closing time",
   "A kite caught in a tree",
   "Footprints on wet sand",
-  "Lamps on the doorstep",
-  "A cricket match in the lane",
-  "The sound of a pressure cooker",
+  "A light left on for someone",
+  "A game in the street",
+  "The sound of someone cooking",
   "A city you have never seen",
   "Dust in afternoon light",
   "The last line of a story",
@@ -50,29 +51,36 @@ export const PROMPTS = [
   "The scent of old books",
   "What your father never said",
   "A wedding, from the back row",
-  "Peacocks before the rain",
+  "Birds before the rain",
   "Midnight in a hospital corridor",
   "A promise",
   "A borrowed umbrella",
-  "Stars from a village rooftop",
-  "The ocean you met for the first time",
-  "Early morning prayer",
+  "Stars from a quiet place",
+  "The first time you saw the sea",
+  "A quiet morning ritual",
   "A door left open",
-  "Rangoli at the threshold",
+  "Snow on a city street",
   "Your favourite word",
   "A bicycle ride downhill",
-  "Winter sun on the balcony",
+  "Winter sun on a balcony",
   "The person you were ten years ago",
 ] as const;
 
-/** Days since 1 Jan 2025 in India time, so the prompt changes at midnight IST. */
-function dayNumber(now = new Date()) {
-  const ist = new Date(now.getTime() + 5.5 * 3600_000);
-  const start = Date.UTC(2025, 0, 1);
-  return Math.floor((Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()) - start) / 86_400_000);
+/** The calendar date (YYYY-MM-DD) in a time zone; UTC when the zone is unknown. */
+export function localDate(now = new Date(), timeZone = "UTC") {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  } catch {
+    return now.toISOString().slice(0, 10);
+  }
 }
 
-export function promptForDay(now = new Date()) {
-  const n = dayNumber(now);
+/** Days since 1 Jan 2025 in the given time zone. */
+function dayNumber(now: Date, timeZone: string) {
+  return Math.floor((Date.parse(localDate(now, timeZone)) - Date.UTC(2025, 0, 1)) / 86_400_000);
+}
+
+export function promptForDay(now = new Date(), timeZone = "UTC") {
+  const n = dayNumber(now, timeZone);
   return PROMPTS[((n % PROMPTS.length) + PROMPTS.length) % PROMPTS.length];
 }

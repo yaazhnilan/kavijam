@@ -83,7 +83,7 @@ export default async function JamPage({ params }: { params: Promise<{ id: string
   return (
     <div className="space-y-6">
       <LiveRefresh jamId={jam.id} />
-      <PoemCard jam={jam} liked={liked.has(jam.id)} saved={saved.has(jam.id)} pinned={jam.status === "finished" && isMember ? profile.pinned_jam_ids.includes(jam.id) : undefined} />
+      <PoemCard showJoin={false} jam={jam} liked={liked.has(jam.id)} saved={saved.has(jam.id)} pinned={jam.status === "finished" && isMember ? profile.pinned_jam_ids.includes(jam.id) : undefined} />
 
       {jam.status === "open" && (
         <section className="card space-y-4 p-4">

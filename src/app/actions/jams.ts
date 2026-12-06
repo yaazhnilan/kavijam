@@ -1,5 +1,6 @@
 "use server";
 
+import { isLaunchLanguage } from "@/lib/forms";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/session";
@@ -14,9 +15,11 @@ export async function createJam(formData: FormData) {
   const title = str(formData.get("title"));
   const prompt = str(formData.get("prompt"));
   if ([firstLine, title, prompt].some(containsProfanity)) return fail("Please keep it kind. Try different words.");
+  const language = str(formData.get("language")) || "en";
+  if (!isLaunchLanguage(language)) return fail("Choose a language from the list");
   const { data, error } = await supabase.rpc("create_jam", {
-    p_form: str(formData.get("form")) || "haiku",
-    p_language: str(formData.get("language")) || "en",
+    p_form: str(formData.get("form")) || "quick",
+    p_language: language,
     p_title: title,
     p_prompt: prompt,
     p_line_count: Number(formData.get("line_count")) || 4,

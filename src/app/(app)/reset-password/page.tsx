@@ -6,7 +6,7 @@ export const metadata = { title: "Choose a new password" };
 export default function ResetPassword() {
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <h1 className="font-serif text-2xl font-semibold">Choose a new password</h1>
+      <h1 className="text-2xl font-semibold">Choose a new password</h1>
       <form action={updatePassword} className="space-y-4">
         <div>
           <label className="label" htmlFor="password">New password</label>

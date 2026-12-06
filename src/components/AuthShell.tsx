@@ -8,7 +8,7 @@ export function AuthShell({ title, intro, children }: { title: string; intro?: R
         <Wordmark />
       </Link>
       <div className="space-y-2">
-        <h1 className="font-serif text-3xl font-semibold">{title}</h1>
+        <h1 className="text-3xl font-semibold">{title}</h1>
         {intro && <p className="text-ink-soft">{intro}</p>}
       </div>
       {children}

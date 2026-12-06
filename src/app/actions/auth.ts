@@ -88,15 +88,23 @@ export async function updatePassword(formData: FormData) {
   redirect("/feed?ok=Password updated");
 }
 
-export async function signInWithGoogle(formData: FormData) {
+async function signInWith(provider: "google" | "apple", label: string, formData: FormData) {
   const supabase = await createClient();
   const next = safeNext(formData.get("next"));
   const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
+    provider,
     options: { redirectTo: `${await siteUrl()}/auth/callback?next=${encodeURIComponent(next)}` },
   });
-  if (error || !data.url) return fail("Google sign-in isn't set up yet. Use email instead.", "/");
+  if (error || !data.url) return fail(`${label} sign-in isn't set up yet. Use email instead.`, "/");
   redirect(data.url);
+}
+
+export async function signInWithGoogle(formData: FormData) {
+  return signInWith("google", "Google", formData);
+}
+
+export async function signInWithApple(formData: FormData) {
+  return signInWith("apple", "Apple", formData);
 }
 
 export async function signOut() {

@@ -26,7 +26,7 @@ export default async function Page({ params }: { params: Promise<{ pen: string }
   return (
     <div className="space-y-4">
       <Link href={`/u/${ctx.target.pen_name}`} className="text-sm text-muted">← @{ctx.target.pen_name}</Link>
-      <h1 className="font-serif text-2xl font-semibold">Followers</h1>
+      <h1 className="text-2xl font-semibold">Followers</h1>
       {!ctx.canView ? (
         <p className="text-muted">This account is private.</p>
       ) : (

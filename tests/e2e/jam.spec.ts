@@ -1,16 +1,16 @@
 import { expect, test } from "@playwright/test";
 import { linkFromEmail, signUpPoet } from "./helpers";
 
-test("two poets sign up, write a haiku together, and it reaches the feed", async ({ browser }) => {
+test("two poets sign up, write a quick jam together, and it reaches the feed", async ({ browser }) => {
   const id = Date.now().toString(36).slice(-6);
   const { page: meera } = await signUpPoet(browser, `meera_${id}`);
   const { page: arun } = await signUpPoet(browser, `arun_${id}`);
 
-  // Meera starts a haiku with the first line
+  // Meera starts a quick jam with the first line
   await meera.goto("/jams/new");
   await meera.getByLabel("Title (optional)").fill(`Monsoon ${id}`);
   await meera.getByPlaceholder("Open the poem…").fill("monsoon on the roof");
-  await expect(meera.getByText("5 / 5 syllables")).toBeVisible();
+  await expect(meera.getByText("4 / 17 words")).toBeVisible();
   await meera.getByRole("button", { name: "Start the jam" }).click();
   await meera.waitForURL(/\/jams\/[0-9a-f-]{36}$/);
   await expect(meera.getByText("You wrote the last line")).toBeVisible();
