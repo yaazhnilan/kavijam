@@ -140,3 +140,13 @@ Hosted settings to check before launch: a CDN in front of the app (Vercel does t
 - **Weekly challenges** start every Monday (UTC). If no admin sets one, a built-in prompt is used. The `kavijam-challenges` job crowns last week's most loved poem.
 - **Moods** are counted on the poem when a reader picks one, so feeds never count votes.
 - **Circles** are private: their jams, lines, comments and chat are visible only to members. Each circle's chat has its own broadcast topic.
+
+### Phase 5: paid extras (Stripe)
+
+Writing and reading stay free. Payments are off until `STRIPE_SECRET_KEY` is set.
+
+1. In Stripe, turn on **Connect** (Express accounts) for tips, and the **customer portal** for managing Plus.
+2. Add a webhook endpoint at `https://<your-site>/api/stripe/webhook` for: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `account.updated` (also "events on connected accounts"). Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
+3. Locally: `stripe listen --forward-to localhost:3000/api/stripe/webhook`.
+
+Prices are set in `src/lib/pay.ts` (no products to create in Stripe). Paid print and book orders show up at `/admin/orders` with a 300 dpi print file, to send to a print partner.

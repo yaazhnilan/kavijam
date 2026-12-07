@@ -138,6 +138,7 @@ export default async function JamPage({ params }: { params: Promise<{ id: string
       {jam.status === "finished" && (
         <div className="flex flex-wrap items-center gap-2">
           {!jam.circle_id && <a href={`/api/poems/${jam.id}/image`} download={`kavijam-${jam.id.slice(0, 8)}.png`} className="btn btn-ghost">Save as image</a>}
+          {!jam.circle_id && <Link href={`/jams/${jam.id}/print`} className="btn btn-ghost">Order a print</Link>}
           {profile.is_admin && (
             <form action={togglePick}>
               <input type="hidden" name="jam_id" value={jam.id} />

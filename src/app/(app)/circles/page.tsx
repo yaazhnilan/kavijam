@@ -63,6 +63,7 @@ export default async function Circles() {
           <input id="circle-about" name="about" maxLength={160} className="field" placeholder="We write one poem together every weekend" />
         </div>
         <SubmitButton pendingText="Starting…">Start the circle</SubmitButton>
+        <p className="text-xs text-muted">You can start 2 circles for free, or as many as you like with <Link href="/plus" className="underline">Kavijam Plus</Link>.</p>
       </form>
     </div>
   );

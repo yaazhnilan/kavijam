@@ -94,6 +94,21 @@ export async function updatePrivacy(formData: FormData) {
   return back("Privacy settings saved");
 }
 
+/** Theme, poem font (Plus extras) and whether others may order prints of poems you wrote in. */
+export async function updateExtras(formData: FormData) {
+  const { supabase, profile } = await requireProfile();
+  const plus = Boolean(profile.plus_until && Date.parse(profile.plus_until) > Date.now());
+  const theme = str(formData.get("theme"));
+  const font = str(formData.get("poem_font"));
+  const update: Record<string, unknown> = { allow_prints: formData.get("allow_prints") === "on" };
+  if (plus && ["classic", "dusk", "forest", "rose"].includes(theme)) update.theme = theme;
+  if (plus && ["classic", "book", "plain"].includes(font)) update.poem_font = font;
+  const { error } = await supabase.from("profiles").update(update).eq("id", profile.id);
+  if (error) return fail(errorText(error));
+  revalidatePath("/", "layout");
+  return back("Saved");
+}
+
 export async function togglePin(formData: FormData) {
   const { supabase, profile } = await requireProfile();
   const jamId = str(formData.get("jam_id"));

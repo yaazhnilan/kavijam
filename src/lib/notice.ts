@@ -2,7 +2,7 @@ import { badgeName } from "./rewards";
 
 /** Shared wording for notifications (the in-app list and push notifications). */
 export type Notice = {
-  type: "follow" | "follow_request" | "follow_accepted" | "message" | "jam_invite" | "jam_finished" | "jam_line" | "comment" | "mention" | "pick" | "badge" | "circle_jam";
+  type: "follow" | "follow_request" | "follow_accepted" | "message" | "jam_invite" | "jam_finished" | "jam_line" | "comment" | "mention" | "pick" | "badge" | "circle_jam" | "tip" | "order";
   detail?: string | null;
   jam_id: string | null;
   conversation_id: string | null;
@@ -36,6 +36,10 @@ export function describe(n: Notice): { text: string; href: string } {
       return { text: `You earned a badge: ${badgeName(n.detail ?? "")}`, href: "/rewards" };
     case "circle_jam":
       return { text: `${who} started ${jamName} in your circle`, href: `/jams/${n.jam_id}` };
+    case "tip":
+      return { text: `${who} sent you a ${n.detail ?? ""} tip${n.jam ? ` for ${jamName}` : ""}`, href: "/purchases" };
+    case "order":
+      return { text: n.detail === "shipped" ? "Your order is on its way" : "Thanks! Your order is paid", href: "/purchases" };
     case "jam_finished":
       return { text: `${jamName} is finished and published`, href: `/jams/${n.jam_id}` };
   }

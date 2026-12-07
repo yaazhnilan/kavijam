@@ -13,7 +13,7 @@ import { MoodBars } from "./MoodBars";
 type Ctx = Awaited<ReturnType<typeof loadProfileContext>>;
 
 export function ProfileHeader({ ctx }: { ctx: Ctx }) {
-  const { target: p, isMe, stats, followStatus, followsMe, iBlocked, canView, badges, moods } = ctx;
+  const { target: p, isMe, stats, followStatus, followsMe, iBlocked, canView, badges, moods, acceptsTips } = ctx;
   const streak = currentStreak(p);
   const friends = followStatus === "accepted" && followsMe;
   const canMessage = !isMe && !iBlocked && !p.is_bot && p.dm_policy !== "nobody" && (p.dm_policy === "everyone" || followsMe);
@@ -44,6 +44,7 @@ export function ProfileHeader({ ctx }: { ctx: Ctx }) {
           </form>
         ) : (
           <>
+            {acceptsTips && <Link href={`/u/${p.pen_name}/tip`} className="btn btn-ghost">Tip</Link>}
             {canMessage && (
               <form action={startConversation}>
                 <input type="hidden" name="user_id" value={p.id} />

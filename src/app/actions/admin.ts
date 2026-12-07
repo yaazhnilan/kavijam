@@ -50,3 +50,15 @@ export async function setSuspended(formData: FormData) {
   if (error) return fail(errorText(error));
   return back(suspend ? "Account suspended" : "Account restored");
 }
+
+/** Admins move a paid order along: being printed, shipped (with tracking), or refunded. */
+export async function updateOrder(formData: FormData) {
+  const { supabase, profile } = await requireProfile();
+  if (!profile.is_admin) return fail("You can't do that");
+  const status = String(formData.get("status") ?? "");
+  if (!["in_production", "shipped", "refunded", "cancelled"].includes(status)) return fail("Choose a status");
+  const tracking = String(formData.get("tracking") ?? "").trim().slice(0, 120) || null;
+  const { error } = await supabase.from("orders").update({ status, ...(tracking ? { tracking } : {}) }).eq("id", String(formData.get("order_id")));
+  if (error) return fail(errorText(error));
+  return back("Order updated");
+}

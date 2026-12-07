@@ -54,6 +54,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold">Moderation</h1>
+      <Link href="/admin/orders" className="text-sm underline">Print and book orders</Link>
       <div className="flex gap-2">
         <Link href="/admin" className={`btn ${status === "open" ? "btn-ink" : "btn-ghost"} px-4 py-1.5`}>Open</Link>
         <Link href="/admin?status=closed" className={`btn ${status === "closed" ? "btn-ink" : "btn-ghost"} px-4 py-1.5`}>Closed</Link>

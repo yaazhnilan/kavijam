@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { requireProfile } from "@/lib/session";
 import { FORMS, LANGUAGES, languageName } from "@/lib/forms";
-import { deleteAccount, updatePrivacy, updateProfile } from "@/app/actions/profile";
+import { deleteAccount, updateExtras, updatePrivacy, updateProfile } from "@/app/actions/profile";
+import { isPlus, paymentsReady } from "@/lib/pay";
+import { openPayouts, startPayouts } from "@/app/actions/pay";
 import { signOut } from "@/app/actions/auth";
 import { unblock } from "@/app/actions/social";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -29,6 +31,8 @@ export default async function Settings() {
     supabase.from("blocks").select("blocked:profiles!blocks_blocked_id_fkey(id, pen_name, display_name, avatar_url)").eq("blocker_id", p.id),
     supabase.from("follows").select("follower_id", { count: "exact", head: true }).eq("followee_id", p.id).eq("status", "pending"),
   ]);
+  const plus = isPlus(p);
+  const { data: payout } = await supabase.from("payout_accounts").select("charges_enabled").eq("user_id", p.id).maybeSingle();
   const blocked = (blockedRows ?? []).map((r) => r.blocked as unknown as MiniProfile);
 
   return (
@@ -102,6 +106,66 @@ export default async function Settings() {
           <p className="text-xs text-muted">Pin up to 3 poems from the Pin button on any finished poem you wrote in.</p>
           <SubmitButton pendingText="Saving…">Save profile</SubmitButton>
         </form>
+      </Section>
+
+      <Section title="Look and prints" id="extras">
+        <form action={updateExtras} className="space-y-4">
+          {!plus && (
+            <p className="text-sm text-ink-soft">
+              Themes and poem fonts come with <Link href="/plus" className="underline">Kavijam Plus</Link>.
+            </p>
+          )}
+          <fieldset disabled={!plus} className="grid gap-4 disabled:opacity-60 sm:grid-cols-2">
+            <div>
+              <label className="label" htmlFor="theme">Theme</label>
+              <select id="theme" name="theme" defaultValue={p.theme} className="field">
+                <option value="classic">Classic (marigold)</option>
+                <option value="dusk">Dusk (coral)</option>
+                <option value="forest">Forest (green)</option>
+                <option value="rose">Rose (pink)</option>
+              </select>
+            </div>
+            <div>
+              <label className="label" htmlFor="poem_font">Poem font</label>
+              <select id="poem_font" name="poem_font" defaultValue={p.poem_font} className="field">
+                <option value="classic">Classic</option>
+                <option value="book">Book</option>
+                <option value="plain">Plain</option>
+              </select>
+            </div>
+          </fieldset>
+          <label className="flex items-start gap-3">
+            <input type="checkbox" name="allow_prints" defaultChecked={p.allow_prints} className="mt-1" />
+            <span>
+              <span className="block font-medium">Allow prints of poems I wrote in</span>
+              <span className="block text-sm text-muted">Readers can order a poem as a card or poster only if every poet in it allows this. Every poet is credited on the print.</span>
+            </span>
+          </label>
+          <SubmitButton pendingText="Saving…">Save</SubmitButton>
+        </form>
+      </Section>
+
+      <Section title="Tips and purchases" id="money">
+        <p className="text-sm text-ink-soft">
+          Readers can send you tips. Tips are paid out to your own Stripe account; Kavijam keeps 10%. Stripe will ask for your details and bank account. Payouts work in the countries Stripe supports.
+        </p>
+        {!paymentsReady() ? (
+          <p className="text-sm text-muted">Payments aren&apos;t switched on yet.</p>
+        ) : payout?.charges_enabled ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="chip">Tips are on</span>
+            <form action={openPayouts}><SubmitButton className="btn btn-ghost" pendingText="Opening…">See payouts</SubmitButton></form>
+          </div>
+        ) : (
+          <form action={startPayouts}>
+            <SubmitButton pendingText="Opening Stripe…">{payout ? "Finish setting up tips" : "Set up tips"}</SubmitButton>
+          </form>
+        )}
+        <div className="flex flex-wrap gap-4 text-sm">
+          <Link href="/purchases" className="underline">Your purchases and tips</Link>
+          <Link href="/plus" className="underline">{plus ? "Your Plus subscription" : "Kavijam Plus"}</Link>
+          <Link href={`/book/${new Date().getFullYear()}`} className="underline">Your yearly book</Link>
+        </div>
       </Section>
 
       <Section title="Privacy" id="privacy">

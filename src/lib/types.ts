@@ -27,6 +27,11 @@ export type Profile = {
   best_streak: number;
   last_write_day: string | null;
   time_zone: string;
+  /** Kept by the payments webhook. */
+  plus_until: string | null;
+  theme: "classic" | "dusk" | "forest" | "rose";
+  poem_font: "classic" | "book" | "plain";
+  allow_prints: boolean;
 };
 
 export type MiniProfile = Pick<Profile, "id" | "pen_name" | "display_name" | "avatar_url"> & { is_bot?: boolean };

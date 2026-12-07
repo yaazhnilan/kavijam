@@ -189,3 +189,24 @@ html { overscroll-behavior-y: contain; }
 .swipe .poem-card { content-visibility: visible; flex: 1; display: flex; flex-direction: column; overflow-y: auto; }
 .swipe .poem-card > .relative { flex: 1; display: flex; flex-direction: column; justify-content: center; }
 .swipe .poem-card ol p { font-size: 1.8rem; }
+
+/* Plus themes: a different accent and paper. Dark mode keeps its dark paper. */
+[data-theme="dusk"] { --marigold: #ec8a6b; --paper: #f7f0ee; --paper-2: #efe4e1; }
+[data-theme="forest"] { --marigold: #7cbf72; --paper: #eff4ee; --paper-2: #e2eadf; }
+[data-theme="rose"] { --marigold: #ee9cbd; --paper: #f8f0f4; --paper-2: #f0e3ea; }
+@media (prefers-color-scheme: dark) {
+  [data-theme="dusk"], [data-theme="forest"], [data-theme="rose"] { --paper: #101127; --paper-2: #1a1b36; }
+}
+.themed { background: var(--paper); color: var(--ink); min-height: 100dvh; }
+
+/* Plus poem fonts */
+[data-font="book"] .font-serif { font-family: "Newsreader", "Noto Serif Tamil", "Noto Sans Devanagari", "Noto Naskh Arabic", "Noto Sans SC", "Noto Sans JP", Georgia, serif; }
+[data-font="plain"] .font-serif { font-family: var(--font-sans, "Bricolage Grotesque"), "Noto Sans Devanagari", "Noto Naskh Arabic", "Noto Sans SC", "Noto Sans JP", sans-serif; letter-spacing: -0.01em; }
+
+/* The yearly book prints one poem per A5 page */
+@media print {
+  @page { size: A5; margin: 18mm 16mm; }
+  .no-print, header.sticky, nav[aria-label="Main"] { display: none !important; }
+  .themed, html, body { background: #fff !important; color: #000 !important; }
+  .book-page { break-after: page; box-shadow: none !important; border: 0 !important; }
+}

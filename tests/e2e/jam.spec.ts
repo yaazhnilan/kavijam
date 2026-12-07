@@ -325,3 +325,50 @@ test("rewards: a circle with its own jam and chat, a mood, the weekly challenge 
     await expect(yuki.getByText("First poem").locator("..")).toContainText("Earned");
   }).toPass({ timeout: 60_000 });
 });
+
+test("paid extras: Plus, a print, the yearly book and tips show their prices and stay safe without payments", async ({ browser, request }) => {
+  const id = Date.now().toString(36).slice(-6);
+  const { page: sara } = await signUpPoet(browser, `sara_${id}`);
+  const { page: omar } = await signUpPoet(browser, `omar_${id}`);
+
+  await sara.goto("/jams/new");
+  await sara.getByLabel("Title (optional)").fill(`Harbour ${id}`);
+  await sara.getByPlaceholder("Open the poem…").fill("gulls argue over the nets");
+  await sara.getByRole("button", { name: "Start the jam" }).click();
+  await sara.waitForURL(/\/jams\/[0-9a-f-]{36}$/);
+  const jamUrl = new URL(sara.url()).pathname;
+  await omar.goto(jamUrl);
+  await omar.getByRole("button", { name: "Join this jam" }).click();
+  await omar.getByPlaceholder("Write the next line…").fill("the tide keeps its own time");
+  await omar.getByRole("button", { name: "Add line" }).click();
+  await expect(omar.getByText("You wrote the last line")).toBeVisible();
+  await sara.goto(jamUrl);
+  await sara.getByPlaceholder("Write the next line…").fill("we walk home salted");
+  await sara.getByRole("button", { name: "Add line" }).click();
+
+  // Prints
+  await omar.goto(jamUrl);
+  await omar.getByRole("link", { name: "Order a print" }).click();
+  await expect(omar.getByText("$25.00")).toBeVisible();
+  await expect(omar.getByAltText("How the print will look")).toBeVisible();
+  const printFile = await request.get(`/api/poems/${jamUrl.split("/").pop()}/image?size=print`);
+  expect(printFile.status()).toBe(200);
+
+  // Plus
+  await omar.goto("/plus");
+  await expect(omar.getByText("$29.99 a year")).toBeVisible();
+  await expect(omar.getByRole("button", { name: "Get Plus yearly" })).toBeVisible();
+
+  // Themes are Plus only
+  await omar.goto("/settings#extras");
+  await expect(omar.getByLabel("Theme")).toBeDisabled();
+
+  // Yearly book preview
+  await omar.goto(`/book/${new Date().getFullYear()}`);
+  await expect(omar.getByText(/This is a preview/)).toBeVisible();
+  await expect(omar.getByText("we walk home salted")).toBeVisible();
+
+  // Tips: Sara hasn't set them up, so there's no Tip button
+  await omar.goto(`/u/sara_${id}`);
+  await expect(omar.getByRole("link", { name: "Tip" })).toHaveCount(0);
+});

@@ -29,6 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <UnreadProvider meId={profile.id} initial={{ notifications: unreadNotifications ?? 0, chats: unreadChats }}>
+      <div className="themed" data-theme={profile.theme} data-font={profile.poem_font}>
       <div className="mx-auto flex min-h-dvh max-w-2xl flex-col">
         <header className="sticky top-0 z-30 flex items-center gap-2 bg-paper/90 px-5 pb-2 pt-3 backdrop-blur">
           <Link href="/feed" aria-label="Kavijam home">
@@ -60,6 +61,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <NavLinks variant="bottom" penName={profile.pen_name} />
           </div>
         </nav>
+      </div>
       </div>
     </UnreadProvider>
   );

@@ -6,8 +6,6 @@ import { JAM_SELECT, authorTints, photoUrl, withSortedLines } from "@/lib/querie
 import { FORMS } from "@/lib/forms";
 import type { Jam } from "@/lib/types";
 
-const W = 1080;
-const H = 1350;
 const TINTS = ["#d2402f", "#127a82", "#6a4bc4", "#b5641c", "#2f7d32", "#c2417a"];
 
 let fonts: Promise<{ serif: Buffer; sans: Buffer }> | null = null;
@@ -41,8 +39,13 @@ async function photoData(path: string | null): Promise<string | null> {
  * A finished poem as a picture to share (1080 × 1350). Finished poems don't
  * change, so each picture is drawn once and then served from the CDN.
  */
-export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  // ?size=print gives an A-series page at 300 dpi for print orders.
+  const print = new URL(req.url).searchParams.get("size") === "print";
+  const k = print ? 2480 / 1080 : 1;
+  const W = Math.round(1080 * k);
+  const H = print ? 3508 : 1350;
   if (!/^[0-9a-f-]{36}$/.test(id)) return new Response("Not found", { status: 404 });
 
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
@@ -69,21 +72,21 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           <img src={photo} alt="" width={W} height={H} style={{ position: "absolute", top: 0, left: 0, width: W, height: H, objectFit: "cover" }} />
         )}
         {photo && <div style={{ position: "absolute", top: 0, left: 0, width: W, height: H, background: "linear-gradient(180deg, rgba(12,12,36,0.5), rgba(12,12,36,0.75))" }} />}
-        <div style={{ display: "flex", flexDirection: "column", width: "100%", padding: "96px 88px", position: "relative", color: ink }}>
-          <div style={{ display: "flex", fontSize: 40, fontWeight: 600 }}>{title}</div>
-          {jam.prompt && <div style={{ display: "flex", fontSize: 28, color: soft, marginTop: 12 }}>{jam.prompt}</div>}
-          <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center", gap: 26 }}>
+        <div style={{ display: "flex", flexDirection: "column", width: "100%", padding: `${96 * k}px ${88 * k}px`, position: "relative", color: ink }}>
+          <div style={{ display: "flex", fontSize: 40 * k, fontWeight: 600 }}>{title}</div>
+          {jam.prompt && <div style={{ display: "flex", fontSize: 28 * k, color: soft, marginTop: 12 * k }}>{jam.prompt}</div>}
+          <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center", gap: 26 * k }}>
             {jam.lines.map((l) => (
-              <div key={l.id} style={{ display: "flex", alignItems: "flex-start", gap: 26 }}>
-                <div style={{ display: "flex", width: 18, height: 18, borderRadius: 9, marginTop: size * 0.38, flexShrink: 0, background: TINTS[((tints.get(l.author_id ?? "gone") ?? 1) - 1) % 6] }} />
-                <div style={{ display: "flex", fontFamily: "Serif", fontSize: size, lineHeight: 1.15 }}>{l.body}</div>
+              <div key={l.id} style={{ display: "flex", alignItems: "flex-start", gap: 26 * k }}>
+                <div style={{ display: "flex", width: 18 * k, height: 18 * k, borderRadius: 9 * k, marginTop: size * 0.38 * k, flexShrink: 0, background: TINTS[((tints.get(l.author_id ?? "gone") ?? 1) - 1) % 6] }} />
+                <div style={{ display: "flex", fontFamily: "Serif", fontSize: size * k, lineHeight: 1.15 }}>{l.body}</div>
               </div>
             ))}
           </div>
-          <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", fontSize: 26, color: soft }}>
-            <div style={{ display: "flex", maxWidth: 680 }}>{poets.length ? `by ${poets.join(", ")}` : ""}</div>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, color: ink, fontSize: 34, fontWeight: 600 }}>
-              <div style={{ display: "flex", width: 16, height: 16, borderRadius: 8, background: "#f2b21b" }} />
+          <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", fontSize: 26 * k, color: soft }}>
+            <div style={{ display: "flex", maxWidth: 680 * k }}>{poets.length ? `by ${poets.join(", ")}` : ""}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 * k, color: ink, fontSize: 34 * k, fontWeight: 600 }}>
+              <div style={{ display: "flex", width: 16 * k, height: 16 * k, borderRadius: 8 * k, background: "#f2b21b" }} />
               kavijam
             </div>
           </div>
