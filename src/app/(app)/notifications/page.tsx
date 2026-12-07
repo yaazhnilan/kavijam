@@ -16,7 +16,7 @@ export default async function Notifications() {
   const { supabase, profile } = await requireProfile();
   const { data } = await supabase
     .from("notifications")
-    .select("id, type, read_at, created_at, jam_id, conversation_id, actor:profiles!notifications_actor_id_fkey(id, pen_name, display_name, avatar_url), jam:jams(title, form)")
+    .select("id, type, detail, read_at, created_at, jam_id, conversation_id, actor:profiles!notifications_actor_id_fkey(id, pen_name, display_name, avatar_url), jam:jams(title, form)")
     .eq("user_id", profile.id)
     .order("created_at", { ascending: false })
     .limit(60);

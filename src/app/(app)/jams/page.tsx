@@ -48,9 +48,11 @@ export default async function Jams() {
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center gap-3">
-        <h1 className="text-2xl font-semibold">Jams</h1>
-        <Link href="/jams/new" className="btn btn-ghost ml-auto">Start a jam</Link>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="mr-auto text-2xl font-semibold">Jams</h1>
+        <Link href="/challenges" className="btn btn-ghost px-3 py-1.5 text-sm">Challenge</Link>
+        <Link href="/circles" className="btn btn-ghost px-3 py-1.5 text-sm">Circles</Link>
+        <Link href="/jams/new" className="btn btn-ghost px-3 py-1.5 text-sm">Start a jam</Link>
       </div>
 
       <QuickMatch />

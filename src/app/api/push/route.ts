@@ -9,7 +9,7 @@ type Admin = SupabaseClient;
 async function sendOne(admin: Admin, notificationId: string): Promise<number> {
   const { data: n } = await admin
     .from("notifications")
-    .select("id, user_id, type, jam_id, conversation_id, actor:profiles!notifications_actor_id_fkey(pen_name), jam:jams(title, form)")
+    .select("id, user_id, type, detail, jam_id, conversation_id, actor:profiles!notifications_actor_id_fkey(pen_name), jam:jams(title, form)")
     .eq("id", notificationId)
     .maybeSingle();
   if (!n) return 0;

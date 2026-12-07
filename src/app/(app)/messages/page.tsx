@@ -45,6 +45,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
         <Link href="/messages?tab=requests" role="tab" aria-selected={tab === "requests"} className={`btn ${tab === "requests" ? "btn-ink" : "btn-ghost"} px-4 py-1.5`}>
           Requests{requests.length ? ` (${requests.length})` : ""}
         </Link>
+        <Link href="/circles" className="btn btn-ghost px-4 py-1.5">Circles</Link>
       </div>
       {tab === "requests" && <p className="text-sm text-muted">Messages from people you don&apos;t follow. They won&apos;t know you&apos;ve seen them until you accept.</p>}
       {list.length === 0 ? (

@@ -261,3 +261,67 @@ test("jamming: a photo card, @mentions, quick match, swipe view and a share imag
   await expect(swipe.getByTestId("poem-card").first()).toContainText(`Dusk ${id}`);
   await expect(kofi.getByRole("link", { name: "List view" })).toBeVisible();
 });
+
+test("rewards: a circle with its own jam and chat, a mood, the weekly challenge and karma", async ({ browser }) => {
+  const id = Date.now().toString(36).slice(-6);
+  const { page: ines } = await signUpPoet(browser, `ines_${id}`);
+  const { page: yuki } = await signUpPoet(browser, `yuki_${id}`);
+
+  // Ines starts a circle and Yuki joins with its code
+  await ines.goto("/circles");
+  await ines.getByLabel("Name").fill(`Night owls ${id}`);
+  await ines.getByRole("button", { name: "Start the circle" }).click();
+  await ines.waitForURL(/\/circles\/[0-9a-f-]{36}$/);
+  const circleUrl = new URL(ines.url()).pathname;
+  const code = (await ines.getByLabel("Circle code").textContent())!.trim();
+  await yuki.goto("/circles");
+  await yuki.getByLabel("Have a circle code?").fill(code);
+  await yuki.getByRole("button", { name: "Join", exact: true }).click();
+  await yuki.waitForURL(circleUrl);
+
+  // They chat live
+  await yuki.getByLabel("Message the circle").fill("hello owls");
+  await yuki.getByRole("button", { name: "Send" }).click();
+  await ines.goto(circleUrl);
+  await ines.getByLabel("Message the circle").fill("hoo hoo");
+  await ines.getByRole("button", { name: "Send" }).click();
+  await expect(yuki.getByTestId("circle-messages").getByText("hoo hoo")).toBeVisible({ timeout: 15_000 });
+
+  // A private circle jam, finished together
+  await ines.getByRole("link", { name: "Start a circle jam" }).click();
+  await expect(ines.getByText(/Only the circle's poets can see and join it/)).toBeVisible();
+  await ines.getByLabel("Title (optional)").fill(`Owl hour ${id}`);
+  await ines.getByPlaceholder("Open the poem…").fill("the moon keeps late hours");
+  await ines.getByRole("button", { name: "Start the jam" }).click();
+  await ines.waitForURL(/\/jams\/[0-9a-f-]{36}$/);
+  const jamUrl = new URL(ines.url()).pathname;
+  await expect(ines.getByText(/Circle: Night owls/)).toBeVisible();
+  await yuki.goto(jamUrl);
+  await yuki.getByRole("button", { name: "Join this jam" }).click();
+  await yuki.getByPlaceholder("Write the next line…").fill("so do the owls");
+  await yuki.getByRole("button", { name: "Add line" }).click();
+  await expect(yuki.getByText("You wrote the last line")).toBeVisible();
+  await ines.goto(jamUrl);
+  await ines.getByPlaceholder("Write the next line…").fill("and so do we");
+  await ines.getByRole("button", { name: "Add line" }).click();
+  await expect(ines.getByRole("button", { name: /Like/ })).toBeVisible();
+
+  // Yuki says how it felt
+  await yuki.goto(jamUrl);
+  await yuki.getByRole("button", { name: "Wonder" }).click();
+  await expect(yuki.getByRole("button", { name: "Wonder" })).toHaveAttribute("aria-pressed", "true");
+  await expect(yuki.getByLabel("What readers felt")).toContainText("100%");
+
+  // The weekly challenge is on the feed and fills in the new jam's prompt
+  await yuki.goto("/feed");
+  await yuki.getByRole("link", { name: /This week's challenge/ }).click();
+  await yuki.getByRole("link", { name: "Write for this challenge" }).click();
+  await expect(yuki.getByText(/For this week's challenge/)).toBeVisible();
+  await expect(yuki.getByLabel("Prompt for others (optional)")).not.toHaveValue("");
+
+  // Karma shows on the rewards page (the job runs every 30 seconds)
+  await expect(async () => {
+    await yuki.goto("/rewards");
+    await expect(yuki.getByText("First poem").locator("..")).toContainText("Earned");
+  }).toPass({ timeout: 60_000 });
+});

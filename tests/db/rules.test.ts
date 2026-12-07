@@ -511,3 +511,100 @@ d("jamming", () => {
     expect(await mentions(b.id)).toHaveLength(0);
   });
 });
+
+d("rewards", () => {
+  const profileOf = async (id: string) =>
+    (await admin.from("profiles").select("karma, streak_days, best_streak").eq("id", id).single()).data!;
+
+  it("adds karma for kind acts once each, in the background, and people can't change it", async () => {
+    const [a, b, reader] = await Promise.all([poet(), poet(), poet()]);
+    const jamId = await finishedJam(a, b, ["salt and lamplight", "the harbour keeps its word"]);
+    await reader.db.from("likes").insert({ jam_id: jamId, user_id: reader.id });
+    await reader.db.from("likes").delete().eq("jam_id", jamId).eq("user_id", reader.id);
+    await reader.db.from("likes").insert({ jam_id: jamId, user_id: reader.id });
+    await reader.db.from("comments").insert({ jam_id: jamId, author_id: reader.id, body: "the harbour line!" });
+    await reader.db.from("comments").insert({ jam_id: jamId, author_id: reader.id, body: "again" });
+    expect((await b.db.rpc("run_rewards_now")).error).toBeTruthy();
+    await admin.rpc("run_rewards_now");
+    // a: 1 line + 5 poem + 1 love received. reader: 1 love given + 2 comment.
+    expect((await profileOf(a.id)).karma).toBe(7);
+    expect((await profileOf(reader.id)).karma).toBe(3);
+    await a.db.from("profiles").update({ karma: 9999, streak_days: 99 }).eq("id", a.id);
+    expect((await profileOf(a.id)).karma).toBe(7);
+  });
+
+  it("counts a writing streak once a day and gives badges with a notification", async () => {
+    const [a, b] = await Promise.all([poet(), poet()]);
+    await finishedJam(a, b, ["one", "two"]);
+    await finishedJam(a, b, ["three", "four"]);
+    expect(await profileOf(a.id)).toMatchObject({ streak_days: 1, best_streak: 1 });
+    // Pretend a wrote yesterday too.
+    await admin.from("profiles").update({ last_write_day: new Date(Date.now() - 86_400_000 * 1.5).toISOString().slice(0, 10), streak_days: 6, best_streak: 6 }).eq("id", a.id);
+    await finishedJam(a, b, ["five", "six"]);
+    expect(await profileOf(a.id)).toMatchObject({ streak_days: 7, best_streak: 7 });
+    await admin.rpc("run_rewards_now");
+    const { data: badges } = await admin.from("badges").select("badge").eq("user_id", a.id);
+    expect(badges!.map((x) => x.badge).sort()).toEqual(["first_line", "first_poem", "streak_7"]);
+    const { data: notes } = await admin.from("notifications").select("detail").eq("user_id", a.id).eq("type", "badge");
+    expect(notes).toHaveLength(3);
+    expect((await b.db.from("badges").insert({ user_id: b.id, badge: "karma_1000" })).error).toBeTruthy();
+  });
+
+  it("keeps one mood per reader and names the poem's leading mood", async () => {
+    const [a, b, r1, r2, r3] = await Promise.all([poet(), poet(), poet(), poet(), poet()]);
+    const jamId = await finishedJam(a, b, ["the kettle sings", "nobody answers"]);
+    await r1.db.from("mood_votes").insert({ jam_id: jamId, user_id: r1.id, mood: "sorrow" });
+    await r2.db.from("mood_votes").insert({ jam_id: jamId, user_id: r2.id, mood: "calm" });
+    await r3.db.from("mood_votes").insert({ jam_id: jamId, user_id: r3.id, mood: "calm" });
+    expect((await r1.db.from("mood_votes").insert({ jam_id: jamId, user_id: r1.id, mood: "joy" })).error).toBeTruthy();
+    expect((await r1.db.from("mood_votes").insert({ jam_id: jamId, user_id: r1.id, mood: "angry" })).error).toBeTruthy();
+    const jam = async () => (await admin.from("jams").select("mood, mood_counts").eq("id", jamId).single()).data!;
+    expect(await jam()).toEqual({ mood: "calm", mood_counts: { sorrow: 1, calm: 2 } });
+    await r2.db.from("mood_votes").update({ mood: "sorrow" }).eq("jam_id", jamId).eq("user_id", r2.id);
+    expect((await jam()).mood).toBe("sorrow");
+    const { data: moods } = await r3.db.rpc("poet_moods", { p_user: a.id });
+    expect(moods).toEqual({ sorrow: 1 });
+  });
+
+  it("enters a jam in this week's challenge", async () => {
+    const [a, b] = await Promise.all([poet(), poet()]);
+    const { data: jamId } = await a.db.rpc("create_jam", { p_form: "quick", p_language: "en", p_title: "", p_prompt: "", p_line_count: 3, p_first_line: "a kitchen at dawn" });
+    expect((await b.db.rpc("enter_challenge", { p_jam: jamId })).error).toBeTruthy();
+    expect((await a.db.rpc("enter_challenge", { p_jam: jamId })).error).toBeNull();
+    const { data } = await admin.from("jams").select("prompt, challenge:challenges!jams_challenge_id_fkey(prompt, week_start)").eq("id", jamId).single();
+    const ch = data!.challenge as unknown as { prompt: string; week_start: string };
+    expect(data!.prompt).toBe(ch.prompt);
+    expect(new Date(`${ch.week_start}T00:00:00Z`).getUTCDay()).toBe(1);
+    expect((await a.db.from("challenges").insert({ week_start: "2027-01-04", title: "Nope", prompt: "Not an admin" })).error).toBeTruthy();
+  });
+
+  it("keeps circle jams and chat to the circle's poets", async () => {
+    const [owner, friend, outsider] = await Promise.all([poet(), poet(), poet()]);
+    const { data: circleId } = await owner.db.rpc("create_circle", { p_name: "Sunday poets", p_about: "" });
+    const { data: circle } = await owner.db.from("circles").select("invite_code, member_count").eq("id", circleId).single();
+    expect((await outsider.db.from("circles").select("id").eq("id", circleId)).data).toEqual([]);
+    expect((await friend.db.rpc("join_circle", { p_code: circle!.invite_code.toLowerCase() })).data).toBe(circleId);
+
+    const { data: jamId, error } = await owner.db.rpc("create_circle_jam", { p_circle: circleId, p_form: "quick", p_language: "en", p_title: "Ours", p_prompt: "", p_line_count: 3, p_first_line: "only for us" });
+    expect(error).toBeNull();
+    expect((await outsider.db.from("jams").select("id").eq("id", jamId)).data).toEqual([]);
+    expect((await outsider.db.from("lines").select("id").eq("jam_id", jamId)).data).toEqual([]);
+    expect((await outsider.db.rpc("join_jam", { p_jam: jamId })).error).toBeTruthy();
+    const matched = await outsider.db.rpc("quick_match", {});
+    expect(matched.data).not.toBe(jamId);
+    expect((await friend.db.rpc("join_jam", { p_jam: jamId })).error).toBeNull();
+    const { data: invited } = await admin.from("notifications").select("type").eq("user_id", friend.id).eq("jam_id", jamId);
+    expect(invited).toEqual([{ type: "circle_jam" }]);
+
+    expect((await friend.db.from("circle_messages").insert({ circle_id: circleId, sender_id: friend.id, body: "hello circle" })).error).toBeNull();
+    expect((await outsider.db.from("circle_messages").insert({ circle_id: circleId, sender_id: outsider.id, body: "let me in" })).error).toBeTruthy();
+    expect((await outsider.db.from("circle_messages").select("id").eq("circle_id", circleId)).data).toEqual([]);
+    expect((await owner.db.from("circle_messages").select("body").eq("circle_id", circleId)).data).toEqual([{ body: "hello circle" }]);
+    expect((await admin.from("circles").select("member_count").eq("id", circleId).single()).data!.member_count).toBe(2);
+
+    // The starter can't leave, but can remove a poet.
+    expect((await owner.db.from("circle_members").delete({ count: "exact" }).eq("circle_id", circleId).eq("user_id", owner.id)).count).toBe(0);
+    expect((await owner.db.from("circle_members").delete({ count: "exact" }).eq("circle_id", circleId).eq("user_id", friend.id)).count).toBe(1);
+    expect((await friend.db.from("jams").select("id").eq("id", jamId)).data).toEqual([]);
+  });
+});

@@ -132,3 +132,11 @@ Hosted settings to check before launch: a CDN in front of the app (Vercel does t
 - **Share images** (`/api/poems/<id>/image`) are drawn on request and marked cacheable for a day. Keep a CDN in front of the app so each poem is drawn about once.
 - **Editors' picks** are cached for a minute and refreshed as soon as an admin changes them.
 - **@mentions** become notifications in the database and go out through the push queue.
+
+### Phase 4 notes
+
+- **Karma** is never added on the tap itself. Lines, loves, comments and picks add a row to a ledger, and a background job (`kavijam-rewards`, every 30 seconds) adds the points up in batches and hands out badges. Locally it handles about 40,000 events a second.
+- **Streaks** follow each poet's own midnight. The app saves their time zone from the browser.
+- **Weekly challenges** start every Monday (UTC). If no admin sets one, a built-in prompt is used. The `kavijam-challenges` job crowns last week's most loved poem.
+- **Moods** are counted on the poem when a reader picks one, so feeds never count votes.
+- **Circles** are private: their jams, lines, comments and chat are visible only to members. Each circle's chat has its own broadcast topic.

@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
 import { fetchFeedPage } from "./feed";
 import { JAM_SELECT, withSortedLines } from "./queries";
-import type { Jam } from "./types";
+import type { Challenge, Jam } from "./types";
 
 /**
  * The "For you" feed is the same for everyone, so its pages are cached on the
@@ -52,6 +52,43 @@ export const cachedPicks = unstable_cache(
   },
   ["editors-picks"],
   { revalidate: 60, tags: [PICKS_TAG] },
+);
+
+/** Expired when an admin sets a challenge. */
+export const CHALLENGE_TAG = "challenges";
+
+function mondayUtc(d = new Date()) {
+  const day = (d.getUTCDay() + 6) % 7;
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day)).toISOString().slice(0, 10);
+}
+
+/** This week's challenge, its most loved poems, and recent winners. The same for everyone, so cached. */
+export const cachedChallenges = unstable_cache(
+  async () => {
+    const db = anon();
+    const { data } = await db.from("challenges").select("id, week_start, title, prompt, winner_jam_id").lte("week_start", mondayUtc()).order("week_start", { ascending: false }).limit(7);
+    const all = (data ?? []) as Challenge[];
+    const current = all[0]?.week_start === mondayUtc() ? all[0] : null;
+    const past = all.filter((c) => c !== current);
+    const [entries, winners, inProgress] = await Promise.all([
+      current
+        ? db.from("jams").select(JAM_SELECT).eq("challenge_id", current.id).eq("status", "finished").order("like_count", { ascending: false }).order("finished_at").limit(20)
+        : Promise.resolve({ data: [] }),
+      past.some((c) => c.winner_jam_id)
+        ? db.from("jams").select(JAM_SELECT).in("id", past.flatMap((c) => (c.winner_jam_id ? [c.winner_jam_id] : [])))
+        : Promise.resolve({ data: [] }),
+      current ? db.from("jams").select("id", { count: "exact", head: true }).eq("challenge_id", current.id).eq("status", "open") : Promise.resolve({ count: 0 }),
+    ]);
+    return {
+      current,
+      past,
+      entries: ((entries.data ?? []) as unknown as Jam[]).map(withSortedLines),
+      winners: ((winners.data ?? []) as unknown as Jam[]).map(withSortedLines),
+      inProgress: inProgress.count ?? 0,
+    };
+  },
+  ["weekly-challenges"],
+  { revalidate: 60, tags: [CHALLENGE_TAG, FEED_TAG] },
 );
 
 /** Lets a CDN serve the same answer to everyone for a few seconds. */

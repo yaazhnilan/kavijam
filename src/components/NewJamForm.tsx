@@ -8,12 +8,14 @@ import { LineComposer } from "./LineComposer";
 import { SubmitButton } from "./SubmitButton";
 import { PhotoPicker } from "./PhotoPicker";
 
-export function NewJamForm({ prompt = "" }: { prompt?: string }) {
+export function NewJamForm({ prompt = "", challenge = false, circleId = null }: { prompt?: string; challenge?: boolean; circleId?: string | null }) {
   const [form, setForm] = useState<FormId>("quick");
   const [showMore, setShowMore] = useState(false);
   const [language, setLanguage] = useState("en");
   return (
     <form action={createJam} className="space-y-6">
+      {challenge && <input type="hidden" name="challenge" value="1" />}
+      {circleId && <input type="hidden" name="circle_id" value={circleId} />}
       <fieldset>
         <legend className="label">Form</legend>
         <div className="grid grid-cols-2 gap-2">
@@ -66,7 +68,7 @@ export function NewJamForm({ prompt = "" }: { prompt?: string }) {
       </div>
       <div>
         <label className="label" htmlFor="prompt">Prompt for others (optional)</label>
-        <input id="prompt" name="prompt" maxLength={140} defaultValue={prompt} className="field" placeholder="Write about a sound from your childhood" />
+        <input id="prompt" name="prompt" maxLength={140} defaultValue={prompt} readOnly={challenge} className="field" placeholder="Write about a sound from your childhood" />
       </div>
       <div>
         <span className="label">Photo (optional)</span>

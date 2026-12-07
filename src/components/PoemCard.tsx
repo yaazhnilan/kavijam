@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { FORMS, languageName } from "@/lib/forms";
 import { authorTints, photoUrl, timeAgo } from "@/lib/queries";
 import { MentionText } from "./MentionText";
+import { MOODS, isMood } from "@/lib/rewards";
 import type { Jam, MiniProfile } from "@/lib/types";
 import { browserClient, myId } from "@/lib/supabase/client";
 import { togglePin } from "@/app/actions/profile";
@@ -162,6 +163,7 @@ export function PoemCard({
           <span className="whitespace-nowrap align-middle text-xs font-normal text-muted">
             {form.name}
             {jam.language !== "en" && ` · ${languageName(jam.language).split(" · ")[0]}`}
+            {jam.mood && isMood(jam.mood) && ` · ${MOODS[jam.mood].name}`}
           </span>
         </h2>
         <span className="dashes mt-2 shrink-0" role="img" aria-label={`${jam.lines.length} of ${jam.line_count} lines written`}>

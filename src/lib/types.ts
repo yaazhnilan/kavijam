@@ -21,6 +21,12 @@ export type Profile = {
   created_at: string;
   /** Kept by a database trigger. */
   unread_notifications: number;
+  /** Kept by the database's rewards job. */
+  karma: number;
+  streak_days: number;
+  best_streak: number;
+  last_write_day: string | null;
+  time_zone: string;
 };
 
 export type MiniProfile = Pick<Profile, "id" | "pen_name" | "display_name" | "avatar_url"> & { is_bot?: boolean };
@@ -47,6 +53,13 @@ export type Jam = {
   finished_at: string | null;
   /** A picture behind the poem, in the jam-photos storage bucket. */
   photo_path: string | null;
+  /** This week's challenge the poem was entered in. */
+  challenge_id: string | null;
+  /** Set for a circle's private jam. */
+  circle_id: string | null;
+  /** The leading mood readers gave it, and every mood's count. */
+  mood: string | null;
+  mood_counts: Record<string, number>;
   lines: Line[];
   /** Kept by database triggers. */
   like_count: number;
@@ -62,4 +75,23 @@ export type Comment = {
   body: string;
   created_at: string;
   author: MiniProfile | null;
+};
+
+export type Challenge = {
+  id: string;
+  week_start: string;
+  title: string;
+  prompt: string;
+  winner_jam_id: string | null;
+};
+
+export type Circle = {
+  id: string;
+  name: string;
+  about: string | null;
+  owner_id: string | null;
+  invite_code: string;
+  member_count: number;
+  last_message_at: string | null;
+  created_at: string;
 };

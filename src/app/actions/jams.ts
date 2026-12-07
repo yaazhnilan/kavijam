@@ -3,7 +3,7 @@
 import { isLaunchLanguage } from "@/lib/forms";
 import { redirect } from "next/navigation";
 import { revalidatePath, updateTag } from "next/cache";
-import { FEED_TAG, PICKS_TAG } from "@/lib/public-feed";
+import { CHALLENGE_TAG, FEED_TAG, PICKS_TAG } from "@/lib/public-feed";
 import { requireProfile } from "@/lib/session";
 import { back, errorText, fail } from "@/lib/flash";
 import { containsProfanity } from "@/lib/profanity";
@@ -18,7 +18,9 @@ export async function createJam(formData: FormData) {
   if ([firstLine, title, prompt].some(containsProfanity)) return fail("Please keep it kind. Try different words.");
   const language = str(formData.get("language")) || "en";
   if (!isLaunchLanguage(language)) return fail("Choose a language from the list");
-  const { data, error } = await supabase.rpc("create_jam", {
+  const circleId = str(formData.get("circle_id"));
+  const { data, error } = await supabase.rpc(circleId ? "create_circle_jam" : "create_jam", {
+    ...(circleId ? { p_circle: circleId } : {}),
     p_form: str(formData.get("form")) || "quick",
     p_language: language,
     p_title: title,
@@ -27,6 +29,11 @@ export async function createJam(formData: FormData) {
     p_first_line: firstLine,
   });
   if (error) return fail(errorText(error));
+  if (formData.get("challenge") === "1" && !circleId) {
+    const { error: chError } = await supabase.rpc("enter_challenge", { p_jam: data });
+    if (chError) redirect(`/jams/${data}?error=${encodeURIComponent(errorText(chError))}`);
+    updateTag(CHALLENGE_TAG);
+  }
   const photo = str(formData.get("photo_path"));
   if (photo) {
     const { error: photoError } = await supabase.rpc("set_jam_photo", { p_jam: data, p_path: photo });

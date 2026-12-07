@@ -7,11 +7,14 @@ import { startConversation } from "@/app/actions/messages";
 import { FORMS, languageName } from "@/lib/forms";
 import type { loadProfileContext } from "@/lib/profile";
 import type { FormId } from "@/lib/types";
+import { BADGES, currentStreak, type BadgeId } from "@/lib/rewards";
+import { MoodBars } from "./MoodBars";
 
 type Ctx = Awaited<ReturnType<typeof loadProfileContext>>;
 
 export function ProfileHeader({ ctx }: { ctx: Ctx }) {
-  const { target: p, isMe, stats, followStatus, followsMe, iBlocked, canView } = ctx;
+  const { target: p, isMe, stats, followStatus, followsMe, iBlocked, canView, badges, moods } = ctx;
+  const streak = currentStreak(p);
   const friends = followStatus === "accepted" && followsMe;
   const canMessage = !isMe && !iBlocked && !p.is_bot && p.dm_policy !== "nobody" && (p.dm_policy === "everyone" || followsMe);
 
@@ -116,6 +119,25 @@ export function ProfileHeader({ ctx }: { ctx: Ctx }) {
           );
         })}
       </dl>
+
+      {!p.is_bot && (
+        <div className="sheet space-y-3 p-4">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+            <span><strong className="text-lg tabular-nums">{p.karma.toLocaleString("en")}</strong> <span className="text-muted">karma</span></span>
+            <span><strong className="text-lg tabular-nums">{streak}</strong> <span className="text-muted">{streak === 1 ? "day" : "days"} writing in a row</span></span>
+            {p.best_streak > streak && <span className="text-muted">best {p.best_streak}</span>}
+            {isMe && <Link href="/rewards" className="ml-auto text-sm font-medium underline">How karma works</Link>}
+          </div>
+          {badges.length > 0 && (
+            <ul className="flex flex-wrap gap-1.5" aria-label="Badges">
+              {badges.map((b) => (
+                <li key={b} className="chip" title={BADGES[b as BadgeId]?.about}>★ {BADGES[b as BadgeId]?.name ?? b}</li>
+              ))}
+            </ul>
+          )}
+          {canView && <MoodBars counts={moods} label="How readers feel their poems" />}
+        </div>
+      )}
 
       {!isMe && !iBlocked && (
         <div className="flex justify-end gap-4">

@@ -1,6 +1,9 @@
+import { badgeName } from "./rewards";
+
 /** Shared wording for notifications (the in-app list and push notifications). */
 export type Notice = {
-  type: "follow" | "follow_request" | "follow_accepted" | "message" | "jam_invite" | "jam_finished" | "jam_line" | "comment" | "mention" | "pick";
+  type: "follow" | "follow_request" | "follow_accepted" | "message" | "jam_invite" | "jam_finished" | "jam_line" | "comment" | "mention" | "pick" | "badge" | "circle_jam";
+  detail?: string | null;
   jam_id: string | null;
   conversation_id: string | null;
   actor: { pen_name: string } | null;
@@ -29,6 +32,10 @@ export function describe(n: Notice): { text: string; href: string } {
       return { text: `${who} mentioned you in ${jamName}`, href: `/jams/${n.jam_id}` };
     case "pick":
       return { text: `${jamName} is an editors' pick`, href: `/jams/${n.jam_id}` };
+    case "badge":
+      return { text: `You earned a badge: ${badgeName(n.detail ?? "")}`, href: "/rewards" };
+    case "circle_jam":
+      return { text: `${who} started ${jamName} in your circle`, href: `/jams/${n.jam_id}` };
     case "jam_finished":
       return { text: `${jamName} is finished and published`, href: `/jams/${n.jam_id}` };
   }

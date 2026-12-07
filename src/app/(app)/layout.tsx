@@ -4,9 +4,16 @@ import { Wordmark } from "@/components/Logo";
 import { Avatar } from "@/components/Avatar";
 import { NavLinks } from "@/components/NavLinks";
 import { NotificationBadge, UnreadProvider } from "@/components/UnreadProvider";
+import { viewerTimeZone } from "@/lib/today";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, profile } = await requireProfile();
+
+  // Streaks follow the poet's own midnight, so keep their time zone up to date.
+  const tz = await viewerTimeZone();
+  if (tz !== "UTC" && tz !== profile.time_zone) {
+    await supabase.from("profiles").update({ time_zone: tz }).eq("id", profile.id);
+  }
 
   // The unread notification count is kept on the profile by a trigger, so no counting here.
   const unreadNotifications = profile.unread_notifications;

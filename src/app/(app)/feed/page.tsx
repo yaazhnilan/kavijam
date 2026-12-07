@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requireProfile } from "@/lib/session";
 import { fetchFeedPage, type FeedTab } from "@/lib/feed";
-import { cachedFeedPage, cachedPicks } from "@/lib/public-feed";
+import { cachedChallenges, cachedFeedPage, cachedPicks } from "@/lib/public-feed";
+import { ChallengeCard } from "@/components/ChallengeCard";
 import { SwipeFeed } from "@/components/SwipeFeed";
 import { EditorsPicks } from "@/components/EditorsPicks";
 import { viewerMarks } from "@/lib/viewer";
@@ -17,10 +18,11 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ t
   const params = await searchParams;
   const tab: FeedTab = params.tab === "following" ? "following" : "latest";
   const swipe = params.view === "swipe";
-  const [{ jams, error }, prompt, picks] = await Promise.all([
+  const [{ jams, error }, prompt, picks, challenges] = await Promise.all([
     tab === "latest" ? cachedFeedPage(null) : fetchFeedPage(supabase, tab),
     todaysPrompt(),
     tab === "latest" && !swipe ? cachedPicks() : Promise.resolve([]),
+    swipe ? Promise.resolve(null) : cachedChallenges(),
   ]);
   const [{ liked, saved }, { count: jamsToday }] = await Promise.all([
     viewerMarks(supabase, profile.id, jams.map((j) => j.id)),
@@ -42,6 +44,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ t
       <FeedTabs tab={tab} swipe={false} />
       <InstallBanner />
       <DailyPrompt prompt={prompt} jamsToday={jamsToday ?? 0} />
+      {challenges && <ChallengeCard challenge={challenges.current} entries={challenges.entries.length + challenges.inProgress} />}
       <EditorsPicks jams={picks} />
       {error && <p className="text-danger">Couldn&apos;t load poems: {typeof error === "string" ? error : error.message}</p>}
       <FeedList key={tab} tab={tab} meId={profile.id} initial={jams} initialLiked={[...liked]} initialSaved={[...saved]} />
