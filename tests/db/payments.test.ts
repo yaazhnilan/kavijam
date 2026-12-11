@@ -105,21 +105,4 @@ d("payments", () => {
     expect((await g.db.rpc("can_read_book", { p_year: year })).data).toBe(true);
     expect((await g.db.rpc("can_read_book", { p_year: year - 1 })).data).toBe(false);
   });
-
-  it("records each tip once, tells the poet, and keeps payout accounts private", async () => {
-    const [poetA, reader, other] = await Promise.all([poet(), poet(), poet()]);
-    expect((await reader.db.rpc("accepts_tips", { p_user: poetA.id })).data).toBe(false);
-    await admin.from("payout_accounts").insert({ user_id: poetA.id, stripe_account_id: `acct_${poetA.id.slice(0, 8)}` });
-    await send("account.updated", { id: `acct_${poetA.id.slice(0, 8)}`, object: "account", charges_enabled: true });
-    expect((await reader.db.rpc("accepts_tips", { p_user: poetA.id })).data).toBe(true);
-    expect((await reader.db.from("payout_accounts").select("stripe_account_id")).data).toEqual([]);
-
-    const tip = { id: `cs_tip_${reader.id}`, object: "checkout.session", payment_status: "paid", amount_total: 500, currency: "usd", metadata: { kind: "tip", from_user: reader.id, to_user: poetA.id, jam_id: "", note: "thank you" } };
-    await send("checkout.session.completed", tip);
-    await send("checkout.session.completed", tip);
-    expect((await poetA.db.from("tips").select("amount_cents, note")).data).toEqual([{ amount_cents: 500, note: "thank you" }]);
-    expect((await other.db.from("tips").select("id").eq("to_user", poetA.id)).data).toEqual([]);
-    const { data: notes } = await admin.from("notifications").select("detail, actor_id").eq("user_id", poetA.id).eq("type", "tip");
-    expect(notes).toEqual([{ detail: "5.00 USD", actor_id: reader.id }]);
-  });
 });

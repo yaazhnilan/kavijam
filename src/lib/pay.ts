@@ -21,10 +21,6 @@ export const BOOK = {
 } as const;
 export type BookKind = keyof typeof BOOK;
 
-export const TIP_AMOUNTS = [200, 500, 1000] as const;
-/** Kavijam's share of each tip, in percent. */
-export const TIP_FEE_PERCENT = Number(process.env.TIP_FEE_PERCENT ?? 10);
-
 export const money = (cents: number, currency = "usd") =>
   new Intl.NumberFormat("en", { style: "currency", currency: currency.toUpperCase() }).format(cents / 100);
 

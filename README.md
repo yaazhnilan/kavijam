@@ -145,8 +145,8 @@ Hosted settings to check before launch: a CDN in front of the app (Vercel does t
 
 Writing and reading stay free. Payments are off until `STRIPE_SECRET_KEY` is set.
 
-1. In Stripe, turn on **Connect** (Express accounts) for tips, and the **customer portal** for managing Plus.
-2. Add a webhook endpoint at `https://<your-site>/api/stripe/webhook` for: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `account.updated` (also "events on connected accounts"). Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
+1. In Stripe, turn on the **customer portal** for managing Plus.
+2. Add a webhook endpoint at `https://<your-site>/api/stripe/webhook` for: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
 3. Locally: `stripe listen --forward-to localhost:3000/api/stripe/webhook`.
 
 Prices are set in `src/lib/pay.ts` (no products to create in Stripe). Paid print and book orders show up at `/admin/orders` with a 300 dpi print file, to send to a print partner.

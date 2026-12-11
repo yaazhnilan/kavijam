@@ -31,19 +31,6 @@ export async function POST(req: Request) {
           .update({ status: "paid", paid_at: new Date().toISOString(), shipping })
           .eq("id", meta.order_id)
           .eq("status", "pending");
-      } else if (meta.kind === "tip" && meta.to_user) {
-        await db.from("tips").upsert(
-          {
-            from_user: meta.from_user || null,
-            to_user: meta.to_user,
-            jam_id: meta.jam_id || null,
-            amount_cents: s.amount_total ?? 0,
-            currency: s.currency ?? "usd",
-            note: meta.note || null,
-            stripe_session_id: s.id,
-          },
-          { onConflict: "stripe_session_id", ignoreDuplicates: true },
-        );
       }
       break;
     }
@@ -80,11 +67,6 @@ export async function POST(req: Request) {
         },
         { onConflict: "user_id" },
       );
-      break;
-    }
-    case "account.updated": {
-      const acct = event.data.object;
-      await db.from("payout_accounts").update({ charges_enabled: acct.charges_enabled, updated_at: new Date().toISOString() }).eq("stripe_account_id", acct.id);
       break;
     }
   }

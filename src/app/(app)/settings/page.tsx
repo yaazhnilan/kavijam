@@ -2,8 +2,7 @@ import Link from "next/link";
 import { requireProfile } from "@/lib/session";
 import { FORMS, LANGUAGES, languageName } from "@/lib/forms";
 import { deleteAccount, updateExtras, updatePrivacy, updateProfile } from "@/app/actions/profile";
-import { isPlus, paymentsReady } from "@/lib/pay";
-import { openPayouts, startPayouts } from "@/app/actions/pay";
+import { isPlus } from "@/lib/pay";
 import { signOut } from "@/app/actions/auth";
 import { unblock } from "@/app/actions/social";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -32,7 +31,6 @@ export default async function Settings() {
     supabase.from("follows").select("follower_id", { count: "exact", head: true }).eq("followee_id", p.id).eq("status", "pending"),
   ]);
   const plus = isPlus(p);
-  const { data: payout } = await supabase.from("payout_accounts").select("charges_enabled").eq("user_id", p.id).maybeSingle();
   const blocked = (blockedRows ?? []).map((r) => r.blocked as unknown as MiniProfile);
 
   return (
@@ -145,24 +143,9 @@ export default async function Settings() {
         </form>
       </Section>
 
-      <Section title="Tips and purchases" id="money">
-        <p className="text-sm text-ink-soft">
-          Readers can send you tips. Tips are paid out to your own Stripe account; Kavijam keeps 10%. Stripe will ask for your details and bank account. Payouts work in the countries Stripe supports.
-        </p>
-        {!paymentsReady() ? (
-          <p className="text-sm text-muted">Payments aren&apos;t switched on yet.</p>
-        ) : payout?.charges_enabled ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="chip">Tips are on</span>
-            <form action={openPayouts}><SubmitButton className="btn btn-ghost" pendingText="Opening…">See payouts</SubmitButton></form>
-          </div>
-        ) : (
-          <form action={startPayouts}>
-            <SubmitButton pendingText="Opening Stripe…">{payout ? "Finish setting up tips" : "Set up tips"}</SubmitButton>
-          </form>
-        )}
+      <Section title="Purchases" id="money">
         <div className="flex flex-wrap gap-4 text-sm">
-          <Link href="/purchases" className="underline">Your purchases and tips</Link>
+          <Link href="/purchases" className="underline">Your purchases</Link>
           <Link href="/plus" className="underline">{plus ? "Your Plus subscription" : "Kavijam Plus"}</Link>
           <Link href={`/book/${new Date().getFullYear()}`} className="underline">Your yearly book</Link>
         </div>

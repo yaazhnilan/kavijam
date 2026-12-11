@@ -326,7 +326,7 @@ test("rewards: a circle with its own jam and chat, a mood, the weekly challenge 
   }).toPass({ timeout: 60_000 });
 });
 
-test("paid extras: Plus, a print, the yearly book and tips show their prices and stay safe without payments", async ({ browser, request }) => {
+test("paid extras: Plus, a print, and the yearly book show their prices and stay safe without payments", async ({ browser, request }) => {
   const id = Date.now().toString(36).slice(-6);
   const { page: sara } = await signUpPoet(browser, `sara_${id}`);
   const { page: omar } = await signUpPoet(browser, `omar_${id}`);
@@ -367,8 +367,4 @@ test("paid extras: Plus, a print, the yearly book and tips show their prices and
   await omar.goto(`/book/${new Date().getFullYear()}`);
   await expect(omar.getByText(/This is a preview/)).toBeVisible();
   await expect(omar.getByText("we walk home salted")).toBeVisible();
-
-  // Tips: Sara hasn't set them up, so there's no Tip button
-  await omar.goto(`/u/sara_${id}`);
-  await expect(omar.getByRole("link", { name: "Tip" })).toHaveCount(0);
 });
