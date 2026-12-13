@@ -24,9 +24,9 @@ export default async function Rewards() {
       <h1 className="text-2xl font-semibold">Your rewards</h1>
       <dl className="grid grid-cols-3 gap-3 text-center">
         {[
-          ["Karma", profile.karma.toLocaleString("en")],
+          ["Karma", (profile.karma ?? 0).toLocaleString("en")],
           ["Days in a row", streak],
-          ["Best streak", profile.best_streak],
+          ["Best streak", profile.best_streak ?? 0],
         ].map(([label, n]) => (
           <div key={label} className="sheet p-4">
             <dd className="text-2xl font-semibold tabular-nums">{n}</dd>

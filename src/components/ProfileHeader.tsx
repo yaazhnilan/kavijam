@@ -123,9 +123,9 @@ export function ProfileHeader({ ctx }: { ctx: Ctx }) {
       {!p.is_bot && (
         <div className="sheet space-y-3 p-4">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
-            <span><strong className="text-lg tabular-nums">{p.karma.toLocaleString("en")}</strong> <span className="text-muted">karma</span></span>
+            <span><strong className="text-lg tabular-nums">{(p.karma ?? 0).toLocaleString("en")}</strong> <span className="text-muted">karma</span></span>
             <span><strong className="text-lg tabular-nums">{streak}</strong> <span className="text-muted">{streak === 1 ? "day" : "days"} writing in a row</span></span>
-            {p.best_streak > streak && <span className="text-muted">best {p.best_streak}</span>}
+            {(p.best_streak ?? 0) > streak && <span className="text-muted">best {p.best_streak}</span>}
             {isMe && <Link href="/rewards" className="ml-auto text-sm font-medium underline">How karma works</Link>}
           </div>
           {badges.length > 0 && (
