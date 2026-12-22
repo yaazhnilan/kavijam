@@ -13,7 +13,10 @@
     "db:reset": "supabase db reset",
     "bots": "tsx scripts/bots.ts",
     "push:setup": "tsx scripts/push-setup.ts",
-    "load-test": "tsx scripts/load-test.ts"
+    "load-test": "tsx scripts/load-test.ts",
+    "openspec": "npx -y @fission-ai/openspec@2.4.2",
+    "skills:sync": "node scripts/sync-skills.mjs",
+    "prepare": "node scripts/setup-hooks.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

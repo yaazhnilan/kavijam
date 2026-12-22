@@ -1,0 +1,28 @@
+{
+  "servers": {
+    "next-devtools": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "next-devtools-mcp@0.4.2"
+      ]
+    },
+    "supabase-local": {
+      "type": "http",
+      "url": "http://127.0.0.1:54321/mcp"
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@0.0.88",
+        "--headless",
+        "--isolated",
+        "--device",
+        "Pixel 7"
+      ]
+    }
+  }
+}

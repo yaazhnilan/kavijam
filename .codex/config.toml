@@ -1,0 +1,12 @@
+# Local-only tools for Codex. Codex reads this once you trust the project.
+
+[mcp_servers.next-devtools]
+command = "npx"
+args = ["-y", "next-devtools-mcp@0.4.2"]
+
+[mcp_servers.supabase-local]
+url = "http://127.0.0.1:54321/mcp"
+
+[mcp_servers.playwright]
+command = "npx"
+args = ["-y", "@playwright/mcp@0.0.88", "--headless", "--isolated", "--device", "Pixel 7"]

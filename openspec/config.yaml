@@ -1,0 +1,40 @@
+schema: spec-driven
+skillsScope: project
+
+# Only constraints an agent can't work out from the code. Commands and coding
+# rules are in AGENTS.md.
+context: |
+  Kavijam's owner reviews proposals, often on a phone and between other things.
+  Write in plain, short English and lead with what changes for poets and readers.
+  Writing and reading poems must always be free. Only extras can be paid.
+  The app is for the whole world: 10 launch languages, right-to-left text and
+  scripts without spaces must keep working. Older poems keep their language and form.
+  Screens stay simple and neat: few words, one main action.
+  Rules about who can see or do what are enforced in Postgres, not only in the app.
+  Feeds must stay cheap at thousands of readers: cached pages and stored counts.
+  Tips were removed on purpose, and the AI co-writer is on hold. Don't propose
+  either unless the owner asks.
+
+rules:
+  proposal:
+    - Keep it under 400 words and say what is out of scope
+    - List open questions for the owner, each with a recommended answer
+  specs:
+    - Describe behaviour people can observe, not tables or components
+    - For each new permission, include a scenario where the wrong person is refused
+    - Say what happens in circles, for private accounts and between blocked people when the change touches them
+  design:
+    - Name the migration, policies and functions involved, and which existing definitions get replaced
+    - Say how the change reaches a live database that already holds poems
+  tasks:
+    - Put the migration and its tests/db cases before the screens that use them
+    - End with a task that runs the verify skill
+
+operations:
+  apply:
+    guidance:
+      - Use the db-migration, poem-forms and kavijam-ui skills for the parts they cover
+      - Report skipped database tests as not checked
+  archive:
+    guidance:
+      - Finish with two or three plain sentences on what people can now do
