@@ -32,7 +32,7 @@ A chat SHALL have at most one unread message notification at a time, and a muted
 - **THEN** the other person has one notification for that chat
 
 ### Requirement: Inviting to a jam
-A member of a jam SHALL be able to invite someone who follows them or whom they follow, unless either blocked the other. An invite SHALL NOT take a seat.
+A member of a jam SHALL be able to invite someone who follows them or whom they follow, unless either blocked the other. In a circle jam, both SHALL be members of the circle. An invite SHALL NOT take a seat.
 
 #### Scenario: Stranger
 - **WHEN** a poet tries to invite someone with no follow in either direction
