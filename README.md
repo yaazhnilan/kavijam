@@ -102,24 +102,34 @@ npm run build && npm run test:e2e
 
 ## Working with AI agents
 
-The repo is set up for [Claude Code](https://code.claude.com/docs) and [OpenSpec](https://openspec.dev/docs). Agree on a change in plain words first, then let the agent build it.
+The repo is set up for any AI coding agent and for [OpenSpec](https://openspec.dev/docs). Agree on a change in plain words first, then let the agent build it.
 
 ```bash
+npm install                                 # also turns on the commit checks
 npm install -g @fission-ai/openspec@2.4.2   # once per computer; needs Node 22.20+
-claude                                      # in this folder; accept the trust prompt
 ```
 
-1. `/openspec-explore` to think an idea through, or `/openspec-propose add-dark-mode-switch` to get a proposal, specs, design and task list in `openspec/changes/`.
+Open this folder in your agent and trust it if asked. Then:
+
+1. `/openspec-explore` to think an idea through, or `/openspec-propose add-dark-mode-switch` to get a proposal, specs, design and task list in `openspec/changes/`. In Codex, type `$` instead of `/`.
 2. Read the proposal and ask for changes.
 3. `/openspec-apply-change` builds it. `/openspec-archive-change` folds the result into `openspec/specs/`.
 
-`openspec view` shows specs and changes in the terminal.
+`openspec view` shows specs and changes in the terminal. `openspec/ROADMAP.md` lists what is proposed, what waits and why.
 
-- `AGENTS.md` and `CLAUDE.md`: commands and rules every agent follows.
-- `.claude/skills/`: how to change the database, poem forms and screens, and how to verify work. The `openspec-*` ones are generated; `openspec update` overwrites edits to them.
-- `.claude/agents/rls-reviewer.md`: reviews migrations for access holes.
-- `.claude/settings.json`: allowed commands, blocked secret files, and hooks that lint edits and protect old migrations.
-- `.mcp.json`: local-only connections to the Next.js dev server, local Supabase and a phone-sized browser.
+| Agent | Rules | Skills | Local tools (MCP) | Commit checks |
+|---|---|---|---|---|
+| Claude Code | `CLAUDE.md`, which loads `AGENTS.md` | `.claude/skills` | `.mcp.json` | yes |
+| Codex | `AGENTS.md` | `.agents/skills` | `.codex/config.toml` | yes |
+| Cursor | `AGENTS.md` | `.agents/skills` | `.cursor/mcp.json` | yes |
+| GitHub Copilot | `AGENTS.md` | `.agents/skills` | `.vscode/mcp.json`; the CLI uses `.mcp.json` | yes, once `npm install` has run |
+| Gemini CLI | `AGENTS.md`, set in `.gemini/settings.json` | `.agents/skills` | `.gemini/settings.json` | yes |
+| OpenCode, Windsurf | `AGENTS.md` | `.agents/skills` | add them in the tool's own settings | yes |
+| Others | `AGENTS.md` | `AGENTS.md` lists them | add them in the tool's own settings | yes |
+
+Edit skills in `.agents/skills/`, then run `npm run skills:sync` to update the Claude Code copies. The `openspec-*` ones are generated; `openspec update` overwrites edits to them.
+
+Claude Code also has checks that run during an edit, a list of allowed commands, and a separate reviewer for migrations (`.claude/`). Other agents get the same rules in writing and the same check at commit time.
 
 ## Project layout
 

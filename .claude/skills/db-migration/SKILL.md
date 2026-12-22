@@ -47,4 +47,4 @@ description: How to change Kavijam's database. Use for any new or changed table,
 
    `db reset` wipes local data. Check that the database tests ran and weren't skipped.
 
-7. Update the types in `src/lib/types.ts`, then have the `rls-reviewer` agent look at the migration.
+7. Update the types in `src/lib/types.ts`, then follow the `rls-review` skill, with a fresh reviewer agent if your tool has them.

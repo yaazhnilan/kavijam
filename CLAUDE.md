@@ -2,6 +2,5 @@
 
 ## Claude Code
 
-- After changing anything in `supabase/migrations/`, have the `rls-reviewer` agent check it.
-- `.claude/settings.json` lints each TypeScript file after an edit and blocks edits to migrations already on the default branch. If a hook stops you, fix the cause instead of working around it.
-- MCP servers in `.mcp.json`: `next-devtools` needs `npm run dev`, `supabase-local` needs `npx supabase start`, `playwright` opens pages in a phone-sized browser. They only reach local services.
+- For the `rls-review` step, use the `rls-reviewer` agent.
+- `.claude/settings.json` also lints each TypeScript file right after an edit and blocks edits to migrations already on the default branch, before the commit check would.

@@ -38,14 +38,30 @@ The database tests **skip themselves** when local Supabase isn't running. A gree
 
 ## Spec-driven changes
 
-`openspec/specs/` describes how the app behaves today. For a new feature or a change in behaviour:
+`openspec/specs/` describes how the app behaves today. For a new feature or a change in behaviour, use the OpenSpec skills. Type `/openspec-propose`, `$openspec-propose` in Codex, or just ask for it by name.
 
-1. `/openspec-explore` if the idea is still open, then `/openspec-propose <change>`.
+1. `openspec-explore` if the idea is still open, then `openspec-propose`.
 2. Let the owner review the proposal before writing code.
-3. `/openspec-apply-change` to build it, `/openspec-archive-change` once it is done.
+3. `openspec-apply-change` to build it, `openspec-archive-change` once it is done.
 
-Bug fixes that restore specified behaviour, copy edits, dependency bumps and refactors don't need a change. Not every area has a spec yet; when a change touches one that doesn't, specify the part you are changing.
+`openspec/ROADMAP.md` lists planned items, including ones that wait on purpose. Keep it current when a change is proposed, built or dropped.
+
+Bug fixes that restore specified behaviour, copy edits, dependency bumps and refactors don't need a change.
 
 ## Skills for this repo
 
-In `.claude/skills/`: `db-migration` (any schema, policy or function change), `poem-forms` (forms and languages), `kavijam-ui` (screens and components), `verify` (before saying work is done).
+Read the matching `.agents/skills/<name>/SKILL.md` before the work, even if your tool doesn't load skills by itself:
+
+- `db-migration`: any schema, policy or function change
+- `rls-review`: after changing anything in `supabase/migrations/`, before committing
+- `poem-forms`: forms and languages
+- `kavijam-ui`: screens and components
+- `verify`: before saying work is done
+
+`.agents/skills/` is the source. `.claude/skills/` is a copy for Claude Code: after editing a skill or running `openspec update`, run `npm run skills:sync`.
+
+## Checks on every commit
+
+`npm install` turns on `.githooks/pre-commit`. It refuses edits to migrations already on the default branch, `.env` files, skill copies that differ, and TypeScript that fails the linter. Fix the cause; don't bypass it with `--no-verify`.
+
+Local tools (Next.js dev server, local Supabase, a phone-sized browser) are set up as MCP servers for each agent. `next-devtools` needs `npm run dev` and `supabase-local` needs `npx supabase start`. A change to one goes in all of `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.codex/config.toml` and `.gemini/settings.json`.
