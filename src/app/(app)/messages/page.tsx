@@ -40,13 +40,13 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold">Messages</h1>
-      <div className="flex gap-2" role="tablist">
-        <Link href="/messages" role="tab" aria-selected={tab === "chats"} className={`btn ${tab === "chats" ? "btn-ink" : "btn-ghost"} px-4 py-1.5`}>Chats</Link>
-        <Link href="/messages?tab=requests" role="tab" aria-selected={tab === "requests"} className={`btn ${tab === "requests" ? "btn-ink" : "btn-ghost"} px-4 py-1.5`}>
+      <nav className="flex flex-wrap gap-2" aria-label="Kinds of messages">
+        <Link href="/messages" aria-current={tab === "chats" ? "page" : undefined} className={`btn ${tab === "chats" ? "btn-ink" : "btn-ghost"} px-4 py-1.5`}>Chats</Link>
+        <Link href="/messages?tab=requests" aria-current={tab === "requests" ? "page" : undefined} className={`btn ${tab === "requests" ? "btn-ink" : "btn-ghost"} px-4 py-1.5`}>
           Requests{requests.length ? ` (${requests.length})` : ""}
         </Link>
         <Link href="/circles" className="btn btn-ghost px-4 py-1.5">Circles</Link>
-      </div>
+      </nav>
       {tab === "requests" && <p className="text-sm text-muted">Messages from people you don&apos;t follow. They won&apos;t know you&apos;ve seen them until you accept.</p>}
       {list.length === 0 ? (
         <p className="text-muted">{tab === "requests" ? "No message requests." : "No chats yet. Open a poet's profile and tap Message."}</p>
@@ -70,7 +70,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
                     </span>
                   </span>
                   <span className="text-xs text-muted">{timeAgo(last.created_at)}</span>
-                  {unread && <span className="size-2.5 rounded-full bg-marigold" aria-label="unread" />}
+                  {unread && <span className="size-2.5 shrink-0 rounded-full bg-marigold"><span className="sr-only">unread</span></span>}
                 </Link>
               </li>
             );

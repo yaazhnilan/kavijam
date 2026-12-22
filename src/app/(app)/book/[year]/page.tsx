@@ -6,7 +6,7 @@ import { BOOK, money, paymentsReady } from "@/lib/pay";
 import { startBook } from "@/app/actions/pay";
 import { SubmitButton } from "@/components/SubmitButton";
 import { PrintButton } from "@/components/PrintButton";
-import { FORMS } from "@/lib/forms";
+import { FORMS, poemLang } from "@/lib/forms";
 import type { Jam } from "@/lib/types";
 
 export const metadata = { title: "Your yearly book" };
@@ -72,10 +72,10 @@ export default async function Book({ params }: { params: Promise<{ year: string 
             const poets = [...new Set(j.lines.flatMap((l) => (l.author ? [l.author.pen_name] : [])))];
             return (
               <section key={j.id} className="book-page sheet space-y-4 p-8">
-                <h2 className="text-lg font-semibold">{j.title || `Untitled ${FORMS[j.form].name.toLowerCase()}`}</h2>
+                <h2 lang={j.title ? poemLang(j.language) : undefined} className="text-lg font-semibold">{j.title || `Untitled ${FORMS[j.form].name.toLowerCase()}`}</h2>
                 <div className="space-y-1.5">
                   {j.lines.map((l) => (
-                    <p key={l.id} dir="auto" className="font-serif text-[1.35rem] leading-snug">{l.body}</p>
+                    <p key={l.id} dir="auto" lang={poemLang(j.language)} className="font-serif text-[1.35rem] leading-snug">{l.body}</p>
                   ))}
                 </div>
                 <p className="text-xs text-muted">

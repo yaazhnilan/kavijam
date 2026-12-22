@@ -6,7 +6,7 @@ import { FEED_PAGE, type FeedTab } from "@/lib/feed";
 import { viewerMarks } from "@/lib/viewer";
 import type { Jam } from "@/lib/types";
 import { PoemCard } from "./PoemCard";
-import { loadPage } from "./FeedList";
+import { loadPage, scrollMotion } from "./FeedList";
 
 /** One poem per screen. Swipe (or scroll, or press the arrow keys) to move on. Uses the same cached feed pages as the list. */
 export function SwipeFeed({
@@ -57,7 +57,7 @@ export function SwipeFeed({
 
   const go = useCallback((step: number) => {
     const el = box.current;
-    if (el) el.scrollTo({ top: (index + step) * el.clientHeight, behavior: "smooth" });
+    if (el) el.scrollTo({ top: (index + step) * el.clientHeight, behavior: scrollMotion() });
   }, [index]);
 
   useEffect(() => {
@@ -75,9 +75,9 @@ export function SwipeFeed({
 
   return (
     <div className="relative">
-      <div ref={box} onScroll={onScroll} className="swipe" data-testid="swipe-feed" aria-roledescription="carousel" aria-label="Poems, one at a time">
+      <div ref={box} onScroll={onScroll} className="swipe" data-testid="swipe-feed" role="region" tabIndex={0} aria-roledescription="carousel" aria-label="Poems, one at a time">
         {items.map((j, i) => (
-          <section key={j.id} className="swipe-slide" aria-roledescription="slide" aria-label={`${i + 1} of ${items.length}${hasMore ? "+" : ""}`}>
+          <section key={j.id} className="swipe-slide" role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${items.length}${hasMore ? "+" : ""}`}>
             <PoemCard jam={j} liked={liked.has(j.id)} saved={saved.has(j.id)} />
           </section>
         ))}
@@ -86,8 +86,8 @@ export function SwipeFeed({
         <button type="button" onClick={() => go(-1)} disabled={index === 0} aria-label="Previous poem" className="pointer-events-auto icon-btn sheet h-9 w-9 justify-center disabled:opacity-30">↑</button>
         <button type="button" onClick={() => go(1)} disabled={index >= items.length - 1 && !hasMore} aria-label="Next poem" className="pointer-events-auto icon-btn sheet h-9 w-9 justify-center disabled:opacity-30">↓</button>
       </div>
-      <p className="mt-2 text-center text-xs text-muted" aria-live="polite">
-        {index + 1} of {items.length}{hasMore ? "+" : ""} · swipe up for the next poem
+      <p className="mt-2 text-center text-xs text-muted">
+        <span role="status">Poem {index + 1} of {items.length}{hasMore ? "+" : ""}</span> · swipe up for the next poem
       </p>
     </div>
   );

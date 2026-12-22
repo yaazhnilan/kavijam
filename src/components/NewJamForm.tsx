@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FORMS, LANGUAGES, MAIN_FORMS, MORE_FORMS, type FormDef } from "@/lib/forms";
+import { FORMS, LANGUAGES, MAIN_FORMS, MORE_FORMS, poemLang, type FormDef } from "@/lib/forms";
 import type { FormId } from "@/lib/types";
 import { createJam } from "@/app/actions/jams";
 import { LineComposer } from "./LineComposer";
@@ -18,13 +18,13 @@ export function NewJamForm({ prompt = "", challenge = false, circleId = null }: 
       {circleId && <input type="hidden" name="circle_id" value={circleId} />}
       <fieldset>
         <legend className="label">Form</legend>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
           {MAIN_FORMS.map((f) => <FormChoice key={f.id} f={f} form={form} setForm={setForm} />)}
         </div>
         {showMore || FORMS[form].more ? (
           <>
             <p className="label mt-4">More forms</p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
               {MORE_FORMS.map((f) => <FormChoice key={f.id} f={f} form={form} setForm={setForm} />)}
             </div>
           </>
@@ -64,7 +64,7 @@ export function NewJamForm({ prompt = "", challenge = false, circleId = null }: 
 
       <div>
         <label className="label" htmlFor="title">Title (optional)</label>
-        <input id="title" name="title" maxLength={80} className="field" placeholder="First rain" />
+        <input id="title" name="title" lang={poemLang(language)} maxLength={80} className="field" placeholder="First rain" />
       </div>
       <div>
         <label className="label" htmlFor="prompt">Prompt for others (optional)</label>
@@ -77,7 +77,7 @@ export function NewJamForm({ prompt = "", challenge = false, circleId = null }: 
       </div>
       <div>
         <span className="label">Your first line (optional)</span>
-        <LineComposer name="first_line" form={form} position={1} placeholder="Open the poem…" required={false}>
+        <LineComposer lang={poemLang(language)} name="first_line" form={form} position={1} placeholder="Open the poem…" required={false}>
           <SubmitButton pendingText="Creating…">Start the jam</SubmitButton>
         </LineComposer>
       </div>

@@ -83,10 +83,10 @@ export function InstallBanner() {
     }
   };
   return (
-    <div className="card poem-enter flex items-center gap-3 p-3">
-      <p className="flex-1 text-sm">Add Kavijam to your home screen for a full-screen app.</p>
+    <div className="card poem-enter flex flex-wrap items-center gap-3 p-3">
+      <p className="flex-[1_1_9rem] text-sm">Add Kavijam to your home screen for a full-screen app.</p>
       <button onClick={install} className="btn btn-primary px-3 py-1.5 text-xs">Install</button>
-      <button onClick={dismiss} className="text-xs text-muted" aria-label="Dismiss">Not now</button>
+      <button onClick={dismiss} className="text-xs text-muted">Not now</button>
     </div>
   );
 }

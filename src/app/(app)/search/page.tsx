@@ -59,13 +59,13 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
         )}
       </form>
 
-      <div className="flex gap-2" role="tablist">
+      <nav className="flex flex-wrap gap-2" aria-label="Search in">
         {(["poets", "poems"] as const).map((t) => (
-          <Link key={t} href={href(t)} role="tab" aria-selected={tab === t} className={`btn ${tab === t ? "btn-ink" : "btn-ghost"} px-4 py-1.5`}>
+          <Link key={t} href={href(t)} aria-current={tab === t ? "page" : undefined} className={`btn ${tab === t ? "btn-ink" : "btn-ghost"} px-4 py-1.5`}>
             {t === "poets" ? "Poets" : "Poems"}
           </Link>
         ))}
-      </div>
+      </nav>
 
       {tooShort && <p className="text-muted">Type at least 2 letters.</p>}
       {!q && <p className="text-muted">Find poets by pen name or name, or poems by any word in a line or title. Works in every language.</p>}

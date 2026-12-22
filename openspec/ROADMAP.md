@@ -8,7 +8,7 @@ In the order we suggest building them. Each has a folder in `changes/`.
 
 | Change | What people get | Source |
 |---|---|---|
-| `accessibility-pass` | Text and controls everyone can read and use | v2 plan, phase 4; not built |
+| `accessibility-pass` | Text and controls everyone can read and use | v2 plan, phase 4; built, by-hand screen reader check still to do |
 | `write-lines-offline` | A line survives a lost connection | v2 plan, phase 4; not built |
 | `circle-leaderboard` | Who wrote most in the circle this month | v2 plan, circles; not built |
 | `photo-for-each-line` | A photo with your own line | v2 plan, phase 3; only one photo per poem was built |

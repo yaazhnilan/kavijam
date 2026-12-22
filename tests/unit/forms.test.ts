@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { promptForDay } from "@/lib/prompts";
-import { countAksharas, countMatras, countUnits, countWordSyllables, countWords, FORMS, isLanguage, isLaunchLanguage, LANGUAGE_IDS, MAIN_FORMS, MORE_FORMS, targetFor } from "@/lib/forms";
+import { countAksharas, countMatras, countUnits, countWordSyllables, countWords, FORMS, isLanguage, isLaunchLanguage, LANGUAGE_IDS, MAIN_FORMS, MORE_FORMS, poemLang, promptLang, targetFor } from "@/lib/forms";
 import { containsProfanity } from "@/lib/profanity";
 
 describe("syllable counter", () => {
@@ -47,6 +47,19 @@ describe("syllable counter", () => {
 });
 
 describe("languages", () => {
+  it("marks a poem's words with its language, and makes no claim for a mixed poem", () => {
+    expect(poemLang("hi")).toBe("hi");
+    expect(poemLang("ta")).toBe("ta");
+    expect(poemLang("mixed")).toBe("");
+    expect(poemLang("not a language")).toBe("");
+  });
+
+  it("marks the app's own prompts as English and a poet's prompt as the poem's language", () => {
+    expect(promptLang({ language: "hi", prompt: promptForDay(new Date()), challenge_id: null })).toBe("en");
+    expect(promptLang({ language: "hi", prompt: "Any words", challenge_id: "a-challenge" })).toBe("en");
+    expect(promptLang({ language: "hi", prompt: "नानी के गीत", challenge_id: null })).toBe("hi");
+  });
+
   it("launches with English first, 10 languages and mixed", () => {
     expect(LANGUAGE_IDS[0]).toBe("en");
     expect(LANGUAGE_IDS.filter((l) => l !== "mixed")).toHaveLength(10);

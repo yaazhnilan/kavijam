@@ -28,6 +28,9 @@ export async function loadPage(tab: FeedTab, before?: string | null): Promise<{ 
   }
 }
 
+/** Smooth scrolling, unless the device asks for less motion. */
+export const scrollMotion = (): ScrollBehavior => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+
 const time = (iso?: string | null) => (iso ? Date.parse(iso) : 0);
 
 export function FeedList({
@@ -84,7 +87,7 @@ export function FeedList({
 
   const showPending = () => {
     reveal(pendingRef.current);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: scrollMotion() });
   };
 
   /** Reload the newest page, keeping what's already on screen in place. */
@@ -226,12 +229,13 @@ export function FeedList({
       </div>
 
       <div className="mb-4 flex items-center justify-end gap-2 text-xs text-muted">
-        {offline && <span className="text-danger">Offline. Showing what you have.</span>}
+        <span role="status" className="text-danger">{offline && "Offline. Showing what you have."}</span>
         <button onClick={refresh} disabled={refreshing} className="btn btn-ghost px-3 py-1 text-xs" aria-label="Refresh feed">
           <Spinner spinning={refreshing} angle={0} /> Refresh
         </button>
       </div>
 
+      <p role="status" className="sr-only">{pending.length > 0 && `New poems are ready at the top: ${pending.length}`}</p>
       {pending.length > 0 && (
         <button
           onClick={showPending}
@@ -267,7 +271,7 @@ export function FeedList({
 function Spinner({ spinning, angle }: { spinning: boolean; angle: number }) {
   return (
     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"
-      style={{ transform: spinning ? undefined : `rotate(${angle}deg)`, animation: spinning ? "spin 0.8s linear infinite" : undefined }}>
+      className={spinning ? "spin" : ""} style={{ transform: spinning ? undefined : `rotate(${angle}deg)` }}>
       <path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5" />
     </svg>
   );

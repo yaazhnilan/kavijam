@@ -36,7 +36,7 @@ export default async function Circles() {
                     {c.about && <span className="block truncate text-sm text-ink-soft">{c.about}</span>}
                   </span>
                   <span className="text-xs text-muted">{c.member_count} {c.member_count === 1 ? "poet" : "poets"}</span>
-                  {c.unread && <span className="size-2 rounded-full bg-marigold" aria-label="new messages" />}
+                  {c.unread && <span className="size-2 shrink-0 rounded-full bg-marigold"><span className="sr-only">new messages</span></span>}
                 </Link>
               </li>
             ))}
@@ -44,8 +44,8 @@ export default async function Circles() {
         )}
       </section>
 
-      <form action={joinCircle} className="sheet flex items-end gap-2 p-4">
-        <div className="flex-1">
+      <form action={joinCircle} className="sheet flex flex-wrap items-end gap-2 p-4">
+        <div className="flex-[1_1_9rem]">
           <label className="label" htmlFor="circle-code">Have a circle code?</label>
           <input id="circle-code" name="code" required maxLength={8} className="field uppercase tracking-widest" placeholder="AB12CD34" autoCapitalize="characters" />
         </div>

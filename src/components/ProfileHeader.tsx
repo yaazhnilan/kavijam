@@ -53,7 +53,7 @@ export function ProfileHeader({ ctx }: { ctx: Ctx }) {
             {followStatus ? (
               <form action={unfollow}>
                 <input type="hidden" name="user_id" value={p.id} />
-                <SubmitButton className="btn btn-ghost">{followStatus === "pending" ? "Requested" : friends ? "Friends" : "Following"}</SubmitButton>
+                <SubmitButton className="btn btn-ghost">{followStatus === "pending" ? "Requested" : friends ? "Friends" : "Following"}<span className="sr-only">{followStatus === "pending" ? ", cancel request" : ", unfollow"}</span></SubmitButton>
               </form>
             ) : (
               <form action={follow}>
@@ -99,7 +99,7 @@ export function ProfileHeader({ ctx }: { ctx: Ctx }) {
         )}
       </div>
 
-      <dl className="grid grid-cols-4 gap-2 text-center">
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,4.6rem),1fr))] gap-2 text-center">
         {[
           ["Poems", stats.poems, null],
           ["Jams", stats.jams, null],
@@ -108,17 +108,21 @@ export function ProfileHeader({ ctx }: { ctx: Ctx }) {
         ].map(([label, n, href]) => {
           const inner = (
             <>
-              <dd className="text-xl font-semibold">{n as number}</dd>
-              <dt className="text-xs text-muted">{label as string}</dt>
+              <span className="text-xs text-muted">{label as string} </span>
+              <span className="text-xl font-semibold">{n as number}</span>
             </>
           );
-          return href ? (
-            <Link key={label as string} href={href as string} className="card flex flex-col-reverse py-2 hover:bg-paper-2">{inner}</Link>
-          ) : (
-            <div key={label as string} className="card flex flex-col-reverse py-2">{inner}</div>
+          return (
+            <li key={label as string}>
+              {href ? (
+                <Link href={href as string} className="card flex flex-col py-2 hover:bg-paper-2">{inner}</Link>
+              ) : (
+                <div className="card flex flex-col py-2">{inner}</div>
+              )}
+            </li>
           );
         })}
-      </dl>
+      </ul>
 
       {!p.is_bot && (
         <div className="sheet space-y-3 p-4">
@@ -142,9 +146,9 @@ export function ProfileHeader({ ctx }: { ctx: Ctx }) {
       {!isMe && !iBlocked && (
         <div className="flex justify-end gap-4">
           <ReportForm targetType="user" targetId={p.id} label="Report" />
-          <details className="relative text-sm">
+          <details name="menu" className="relative text-sm">
             <summary className="cursor-pointer list-none text-muted hover:text-danger">Block</summary>
-            <form action={block} className="card absolute right-0 z-20 mt-2 w-64 space-y-2 p-3 shadow-lg">
+            <form action={block} className="card fixed inset-x-4 bottom-[96px] z-40 mx-auto max-w-sm space-y-2 p-3 shadow-lg">
               <input type="hidden" name="user_id" value={p.id} />
               <p>Block @{p.pen_name}? They won&apos;t be able to follow you, message you or join your jams.</p>
               <SubmitButton className="btn btn-danger w-full">Block</SubmitButton>

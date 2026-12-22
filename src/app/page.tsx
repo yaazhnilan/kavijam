@@ -12,7 +12,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
   if (user && profile) redirect(profile.onboarded_at ? next || "/feed" : "/welcome");
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-8 px-6 py-12">
+    <main id="content" tabIndex={-1} className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-8 px-6 py-12">
       <Wordmark />
       <section className="space-y-4">
         <h1 className="text-4xl font-semibold leading-tight">Write poems together, one line at a time.</h1>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireProfile } from "@/lib/session";
+import { poemLang } from "@/lib/forms";
 import { PRINTS, money, paymentsReady, type PrintProduct } from "@/lib/pay";
 import { startPrint } from "@/app/actions/pay";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -12,7 +13,7 @@ export default async function PrintPage({ params }: { params: Promise<{ id: stri
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { supabase } = await requireProfile();
   const [{ data: jam }, { data: ok }] = await Promise.all([
-    supabase.from("jams").select("id, title, status").eq("id", id).maybeSingle(),
+    supabase.from("jams").select("id, title, status, language").eq("id", id).maybeSingle(),
     supabase.rpc("can_print", { p_jam: id }),
   ]);
   if (!jam || jam.status !== "finished") notFound();
@@ -20,7 +21,7 @@ export default async function PrintPage({ params }: { params: Promise<{ id: stri
   return (
     <div className="space-y-6">
       <Link href={`/jams/${id}`} className="text-sm underline">← Back to the poem</Link>
-      <h1 className="text-2xl font-semibold">Order a print of {jam.title ? `“${jam.title}”` : "this poem"}</h1>
+      <h1 className="text-2xl font-semibold">Order a print of {jam.title ? <span lang={poemLang(jam.language)}>“{jam.title}”</span> : "this poem"}</h1>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={`/api/poems/${id}/image`} alt="How the print will look" className="mx-auto w-full max-w-sm rounded-2xl shadow-[var(--shadow)]" />
       {!ok ? (

@@ -167,7 +167,7 @@ test("readers find a poem by search and talk about it in comments, live", async 
   await meera.getByRole("searchbox").fill(`arn_${id}`);
   await meera.getByRole("button", { name: "Search" }).click();
   await expect(meera.getByRole("link", { name: new RegExp(`arn_${id}`) })).toBeVisible();
-  await meera.getByRole("tab", { name: "Poems" }).click();
+  await meera.getByRole("navigation", { name: "Search in" }).getByRole("link", { name: "Poems" }).click();
   await meera.waitForURL(/tab=poems/);
   await meera.getByRole("searchbox").fill(`Tide ${id}`);
   await meera.getByRole("button", { name: "Search" }).click();

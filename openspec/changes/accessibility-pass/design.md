@@ -14,7 +14,7 @@ Colours are CSS variables in `src/app/globals.css`; Plus themes override `--pape
 
 - **Change the variables, not the components.** `--muted` and `--ok` get darker in light mode until they pass on `--paper`, `--paper-2` and `--card`, with every theme. A unit test computes the ratios from the CSS, so a new theme can't fail quietly.
 - **One `:focus-visible` rule** for links, buttons and tabs, using `--ink`. The marigold used on fields today is about 1.7 to 1 on the light page, too weak for an outline.
-- **`lang` on poem titles, lines and prompts** from `jam.language`, through one helper. `mixed` gives no attribute. Fonts are chosen by script, so the look doesn't change.
+- **`lang` on poem titles, lines and prompts** from `jam.language`, through one helper. `mixed` gives an empty one: with none, the poem would inherit the page's English. Fonts are chosen by script, so the look doesn't change.
 - **Typing**: announce "<name> is writing" once and hide the changing draft from the announcement.
 - **`@axe-core/playwright`** as a development package, run on the main screens in light and dark. It finds roughly the mechanical problems; keyboard and 200 percent text get their own browser tests.
 - **`prefers-contrast: more`** strengthens `--rule`, `--muted` and `--ink-soft` in one block.

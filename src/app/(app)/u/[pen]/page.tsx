@@ -60,9 +60,9 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
         </div>
       ) : (
         <>
-          <nav className="flex gap-2 overflow-x-auto" role="tablist">
+          <nav className="flex flex-wrap gap-2" aria-label="Poems on this profile">
             {tabs.map((t) => (
-              <Link key={t} role="tab" aria-selected={tab === t} href={`/u/${ctx.target.pen_name}?tab=${t}`} className={`btn ${tab === t ? "btn-ink" : "btn-ghost"} px-4 py-1.5 capitalize`}>
+              <Link key={t} aria-current={tab === t ? "page" : undefined} href={`/u/${ctx.target.pen_name}?tab=${t}`} className={`btn ${tab === t ? "btn-ink" : "btn-ghost"} px-4 py-1.5 capitalize`}>
                 {t === "jams" ? "In progress" : t}
               </Link>
             ))}

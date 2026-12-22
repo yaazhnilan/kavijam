@@ -67,23 +67,23 @@ export function Comments({
 
       {items.length === 0 && <p className="text-sm text-muted">No comments yet. Tell the poets what this poem did to you.</p>}
 
-      <ul className="space-y-3">
+      <ul className="space-y-3" aria-live="polite">
         {items.map((c) => (
           <li key={c.id} className={`flex gap-3 ${fresh.has(c.id) ? "poem-enter" : ""}`}>
             {c.author ? (
-              <Link href={`/u/${c.author.pen_name}`} className="shrink-0"><Avatar profile={c.author} size={32} /></Link>
+              <Link href={`/u/${c.author.pen_name}`} className="shrink-0" tabIndex={-1} aria-hidden="true"><Avatar profile={c.author} size={32} /></Link>
             ) : (
               <Avatar profile={null} size={32} />
             )}
             <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm bg-paper-2 px-3 py-2">
-              <div className="flex items-baseline gap-2 text-xs">
+              <div className="flex flex-wrap items-baseline gap-x-2 text-xs">
                 {c.author ? <Link href={`/u/${c.author.pen_name}`} className="font-semibold hover:underline">{c.author.pen_name}</Link> : <span className="text-muted">former poet</span>}
                 <span className="text-muted" suppressHydrationWarning>{timeAgo(c.created_at)}</span>
                 <span className="ml-auto flex items-center gap-3">
                   {(c.author_id === meId || canModerate) && (
                     <form action={deleteComment}>
                       <input type="hidden" name="comment_id" value={c.id} />
-                      <button className="text-muted hover:text-danger">Delete</button>
+                      <button className="text-muted hover:text-danger">Delete<span className="sr-only"> comment</span></button>
                     </form>
                   )}
                   {c.author_id !== meId && <ReportForm targetType="comment" targetId={c.id} label="Report" />}

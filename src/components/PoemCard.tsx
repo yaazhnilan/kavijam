@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { FORMS, languageName } from "@/lib/forms";
+import { FORMS, languageName, poemLang, promptLang } from "@/lib/forms";
 import { authorTints, photoUrl, timeAgo } from "@/lib/queries";
 import { MentionText } from "./MentionText";
 import { MOODS, isMood } from "@/lib/rewards";
@@ -18,12 +18,12 @@ function Dot({ name, tint }: { name: string; tint: number }) {
   );
 }
 
-/** The lines of a poem, each with its writer's initial. */
-export function PoemLines({ jam, size = "lg" }: { jam: Jam; size?: "lg" | "md" }) {
+/** The lines of a poem, each with its writer's initial. With `live`, a screen reader hears each new line once. */
+export function PoemLines({ jam, size = "lg", live = false }: { jam: Jam; size?: "lg" | "md"; live?: boolean }) {
   const tints = authorTints(jam);
   const form = FORMS[jam.form];
   return (
-    <ol className="space-y-2">
+    <ol className="space-y-2" aria-live={live ? "polite" : undefined}>
       {jam.lines.map((l) => {
         const tint = tints.get(l.author_id ?? "gone") ?? 1;
         const who = l.author ? `${l.author.pen_name}${l.author.is_bot ? " (bot)" : ""}` : "former poet";
@@ -36,9 +36,9 @@ export function PoemLines({ jam, size = "lg" }: { jam: Jam; size?: "lg" | "md" }
             ) : (
               <span className="mt-[0.2rem]"><Dot name="?" tint={tint} /></span>
             )}
-            <p dir="auto" className={`font-serif leading-[1.2] ${size === "lg" ? "text-[1.45rem]" : "text-[1.25rem]"}`}>
+            <p dir="auto" lang={poemLang(jam.language)} className={`min-w-0 break-words font-serif leading-[1.2] ${size === "lg" ? "text-[1.45rem]" : "text-[1.25rem]"}`}>
               <MentionText text={l.body} />
-              <span className="sr-only"> by {who}</span>
+              <span className="sr-only" lang="en"> by {who}</span>
             </p>
           </li>
         );
@@ -159,8 +159,8 @@ export function PoemCard({
       )}
       <header className="flex items-start gap-3">
         <h2 className="min-w-0 flex-1 text-[1.25rem] font-semibold leading-tight">
-          <Link href={`/jams/${jam.id}`}>{jam.title || `Untitled ${form.name.toLowerCase()}`}</Link>{" "}
-          <span className="whitespace-nowrap align-middle text-xs font-normal text-muted">
+          <Link href={`/jams/${jam.id}`} lang={jam.title ? poemLang(jam.language) : undefined}>{jam.title || `Untitled ${form.name.toLowerCase()}`}</Link>{" "}
+          <span className="inline-block max-w-full align-middle text-xs font-normal text-muted">
             {form.name}
             {jam.language !== "en" && ` · ${languageName(jam.language).split(" · ")[0]}`}
             {jam.mood && isMood(jam.mood) && ` · ${MOODS[jam.mood].name}`}
@@ -170,10 +170,10 @@ export function PoemCard({
           {Array.from({ length: jam.line_count }, (_, i) => <i key={i} className={i < jam.lines.length ? "on" : ""} />)}
         </span>
       </header>
-      {jam.prompt && <p className="mt-1 text-sm italic text-muted">{jam.prompt}</p>}
+      {jam.prompt && <p lang={promptLang(jam)} className="mt-1 text-sm italic text-muted">{jam.prompt}</p>}
 
       <div className="relative mt-3" onDoubleClick={() => { if (finished) toggleLike(true); }}>
-        <PoemLines jam={jam} />
+        <PoemLines jam={jam} live={!showJoin} />
         {!finished && (
           <p className="mt-2 flex items-center gap-1.5 text-xs text-ok">
             <span className="h-1.5 w-1.5 rounded-full bg-ok" aria-hidden="true" />
@@ -183,19 +183,21 @@ export function PoemCard({
         {burst > 0 && <span key={burst} className="heart-burst pointer-events-none absolute left-1/2 top-1/2 text-6xl" aria-hidden="true">♥</span>}
       </div>
 
-      <footer className="mt-3 flex items-center gap-1">
+      <footer className="mt-3 flex flex-wrap items-center gap-1">
         {finished ? (
           <>
-            <button onClick={() => toggleLike()} aria-pressed={isLiked} aria-label={isLiked ? "Unlike" : "Like"} className="icon-btn -ml-1.5">
+            <button onClick={() => toggleLike()} className="icon-btn -ml-1.5">
               <HeartIcon filled={isLiked} />
+              <span className="sr-only">{isLiked ? "Unlike" : "Like"} </span>
               <span className="tabular-nums">{count}</span>
             </button>
-            <Link href={`/jams/${jam.id}#comments-h`} aria-label={`Comments (${comments})`} className="icon-btn">
+            <Link href={`/jams/${jam.id}#comments-h`} className="icon-btn">
               <CommentIcon />
+              <span className="sr-only">Comments </span>
               <span className="tabular-nums">{comments}</span>
             </Link>
             <span className="ml-auto text-xs text-muted" suppressHydrationWarning>{jam.finished_at ? timeAgo(jam.finished_at) : ""}</span>
-            <button onClick={toggleSave} aria-pressed={isSaved} aria-label={isSaved ? "Unsave" : "Save"} className="icon-btn">
+            <button onClick={toggleSave} aria-label={isSaved ? "Unsave" : "Save"} className="icon-btn">
               <BookmarkIcon filled={isSaved} />
             </button>
             <button onClick={share} aria-label="Share" className="icon-btn -mr-1.5">
@@ -204,7 +206,7 @@ export function PoemCard({
             {pinned !== undefined && (
               <form action={togglePin}>
                 <input type="hidden" name="jam_id" value={jam.id} />
-                <button className="btn btn-ghost px-3 py-1 text-xs">{pinned ? "Unpin" : "Pin"}</button>
+                <button className="btn btn-ghost px-3 py-1 text-xs">{pinned ? "Unpin" : "Pin"}<span className="sr-only"> on your profile</span></button>
               </form>
             )}
           </>
@@ -215,7 +217,7 @@ export function PoemCard({
           </>
         )}
       </footer>
-      {shareNote && <p role="status" className="absolute bottom-14 right-4 z-10 rounded-full bg-ink px-3 py-1 text-xs text-paper">{shareNote}</p>}
+      <p role="status" className={shareNote ? "absolute bottom-14 right-4 z-10 rounded-full bg-ink px-3 py-1 text-xs text-paper" : "sr-only"}>{shareNote}</p>
     </article>
   );
 }

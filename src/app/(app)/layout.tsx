@@ -35,14 +35,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Link href="/feed" aria-label="Kavijam home">
             <Wordmark />
           </Link>
-          <nav className="ml-auto hidden items-center gap-1 sm:flex">
+          <nav aria-label="Main" className="ml-auto hidden items-center gap-1 sm:flex">
             <NavLinks variant="top" penName={profile.pen_name} />
           </nav>
           <Link href="/search" className="ml-auto rounded-full p-2 hover:bg-paper-2 sm:ml-0" aria-label="Search">
             <SearchIcon />
           </Link>
-          <Link href="/notifications" className="relative rounded-full p-2 hover:bg-paper-2" aria-label="Notifications">
+          <Link href="/notifications" className="relative rounded-full p-2 hover:bg-paper-2">
             <BellIcon />
+            <span className="sr-only">Notifications </span>
             <NotificationBadge />
           </Link>
           <Link href={`/u/${profile.pen_name}`} aria-label="Your profile" className="hidden sm:block">
@@ -54,10 +55,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <p className="bg-danger/10 px-4 py-2 text-sm text-danger">Your account is suspended. You can read, but not write, follow or message.</p>
         )}
 
-        <main className="flex-1 px-5 pb-32 pt-2 sm:pb-10">{children}</main>
+        <main id="content" tabIndex={-1} className="flex-1 px-5 pb-32 pt-2 sm:pb-10">{children}</main>
 
         <nav aria-label="Main" className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 sm:hidden">
-          <div className="mx-auto flex h-16 max-w-md items-center justify-around rounded-full bg-card px-2 shadow-[var(--shadow)] ring-1 ring-rule">
+          <div className="mx-auto flex h-[64px] max-w-md items-center justify-around rounded-full bg-card px-2 shadow-[var(--shadow)] ring-1 ring-rule">
             <NavLinks variant="bottom" penName={profile.pen_name} />
           </div>
         </nav>

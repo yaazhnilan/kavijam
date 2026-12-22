@@ -44,7 +44,7 @@ export function MoodPicker({ jamId, meId, initial, counts: initialCounts }: { ja
             type="button"
             onClick={() => pick(m)}
             aria-pressed={mine === m}
-            className={`btn px-3 py-1.5 text-sm ${mine === m ? "text-white" : "btn-ghost"}`}
+            className={`btn px-3 py-1.5 text-sm ${mine === m ? "text-[var(--on-tint)]" : "btn-ghost"}`}
             style={mine === m ? { background: `var(--tint-${MOODS[m].tint})` } : undefined}
           >
             {MOODS[m].name}

@@ -7,7 +7,7 @@ export type Notice = {
   jam_id: string | null;
   conversation_id: string | null;
   actor: { pen_name: string } | null;
-  jam: { title: string | null; form: string } | null;
+  jam: { title: string | null; form: string; language?: string } | null;
 };
 
 export function describe(n: Notice): { text: string; href: string } {

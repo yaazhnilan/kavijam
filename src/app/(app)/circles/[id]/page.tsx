@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireProfile } from "@/lib/session";
+import { poemLang } from "@/lib/forms";
 import { JAM_SELECT, withSortedLines } from "@/lib/queries";
 import { viewerMarks } from "@/lib/viewer";
 import { deleteCircle, leaveCircle, removeFromCircle } from "@/app/actions/circles";
@@ -42,7 +43,7 @@ export default async function CirclePage({ params }: { params: Promise<{ id: str
         {circle.about && <p className="text-ink-soft">{circle.about}</p>}
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Link href={`/jams/new?circle=${circle.id}`} className="btn btn-primary">Start a circle jam</Link>
-          <span className="rounded-lg bg-paper-2 px-3 py-1.5 font-mono tracking-widest" aria-label="Circle code">{circle.invite_code}</span>
+          <span className="rounded-lg bg-paper-2 px-3 py-1.5 font-mono tracking-widest" role="group" aria-label="Circle code">{circle.invite_code}</span>
           <CopyButton text={circle.invite_code} label="Copy code" />
         </div>
         <p className="text-xs text-muted">Share the code with people you want in this circle. Only its poets can see its jams and chat.</p>
@@ -57,7 +58,7 @@ export default async function CirclePage({ params }: { params: Promise<{ id: str
             {open.map((j) => (
               <li key={j.id}>
                 <Link href={`/jams/${j.id}`} className="sheet block p-4">
-                  <span className="font-semibold">{j.title || "Untitled jam"}</span>
+                  <span lang={j.title ? poemLang(j.language) : undefined} className="font-semibold">{j.title || "Untitled jam"}</span>
                   <span className="block text-sm text-ink-soft">{j.lines.length} of {j.line_count} lines</span>
                 </Link>
               </li>
@@ -88,7 +89,7 @@ export default async function CirclePage({ params }: { params: Promise<{ id: str
                 <form action={removeFromCircle}>
                   <input type="hidden" name="circle_id" value={circle.id} />
                   <input type="hidden" name="user_id" value={m.profile.id} />
-                  <SubmitButton className="btn btn-ghost px-3 py-1 text-xs" pendingText="…">Remove</SubmitButton>
+                  <SubmitButton className="btn btn-ghost px-3 py-1 text-xs" pendingText="…">Remove<span className="sr-only"> {m.profile.pen_name}</span></SubmitButton>
                 </form>
               )}
             </li>
