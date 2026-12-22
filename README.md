@@ -100,6 +100,27 @@ npm run build && npm run test:e2e
 3. Deploy to Vercel with `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `NEXT_PUBLIC_SITE_URL`, plus the push variables (`NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `PUSH_WEBHOOK_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`). Then run `PUSH_URL=https://<your-domain>/api/push npm run push:setup` once with those same values and your project's `SUPABASE_URL`.
 4. Before launch, have the privacy policy and terms (in `src/app/privacy` and `src/app/terms`) reviewed and add a contact email.
 
+## Working with AI agents
+
+The repo is set up for [Claude Code](https://code.claude.com/docs) and [OpenSpec](https://openspec.dev/docs). Agree on a change in plain words first, then let the agent build it.
+
+```bash
+npm install -g @fission-ai/openspec@2.4.2   # once per computer; needs Node 22.20+
+claude                                      # in this folder; accept the trust prompt
+```
+
+1. `/openspec-explore` to think an idea through, or `/openspec-propose add-dark-mode-switch` to get a proposal, specs, design and task list in `openspec/changes/`.
+2. Read the proposal and ask for changes.
+3. `/openspec-apply-change` builds it. `/openspec-archive-change` folds the result into `openspec/specs/`.
+
+`openspec view` shows specs and changes in the terminal.
+
+- `AGENTS.md` and `CLAUDE.md`: commands and rules every agent follows.
+- `.claude/skills/`: how to change the database, poem forms and screens, and how to verify work. The `openspec-*` ones are generated; `openspec update` overwrites edits to them.
+- `.claude/agents/rls-reviewer.md`: reviews migrations for access holes.
+- `.claude/settings.json`: allowed commands, blocked secret files, and hooks that lint edits and protect old migrations.
+- `.mcp.json`: local-only connections to the Next.js dev server, local Supabase and a phone-sized browser.
+
 ## Project layout
 
 ```
