@@ -20,7 +20,7 @@ export function CircleChat({ circleId, meId, initial }: { circleId: string; meId
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const bottom = useRef<HTMLDivElement>(null);
+  const bottom = useRef<HTMLLIElement>(null);
   const supabase = browserClient();
 
   useEffect(() => {
@@ -64,7 +64,7 @@ export function CircleChat({ circleId, meId, initial }: { circleId: string; meId
   return (
     <section className="space-y-3" aria-labelledby="circle-chat-h">
       <h2 id="circle-chat-h" className="font-semibold">Circle chat</h2>
-      <ol className="max-h-[50vh] space-y-2 overflow-y-auto" aria-live="polite" data-testid="circle-messages">
+      <ol className="max-h-[50vh] space-y-2 overflow-y-auto" aria-live="polite" aria-label="Messages" tabIndex={0} data-testid="circle-messages">
         {messages.map((m) => {
           const mine = m.sender_id === meId;
           return (
@@ -72,7 +72,7 @@ export function CircleChat({ circleId, meId, initial }: { circleId: string; meId
               <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 ${mine ? "rounded-br-sm bg-ink text-paper" : "rounded-bl-sm bg-paper-2"}`}>
                 {!mine && <p className="text-xs font-semibold text-ink-soft">{m.sender?.pen_name ?? "former poet"}</p>}
                 <p dir="auto" className="whitespace-pre-wrap break-words">{m.body}</p>
-                <p className={`mt-0.5 text-[0.65rem] ${mine ? "text-paper/60" : "text-muted"}`} suppressHydrationWarning>
+                <p className={`mt-0.5 text-[0.65rem] ${mine ? "text-paper/80" : "text-muted"}`} suppressHydrationWarning>
                   {new Date(m.created_at).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}
                 </p>
               </div>
@@ -80,7 +80,7 @@ export function CircleChat({ circleId, meId, initial }: { circleId: string; meId
           );
         })}
         {messages.length === 0 && <li className="text-center text-sm text-muted">No messages yet. Say hello to your circle.</li>}
-        <div ref={bottom} />
+        <li ref={bottom} aria-hidden="true" />
       </ol>
       <form onSubmit={send} className="flex gap-2">
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} dir="auto" className="field" placeholder="Message the circle…" aria-label="Message the circle" />

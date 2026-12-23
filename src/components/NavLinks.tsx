@@ -41,22 +41,23 @@ export function NavLinks({ variant, penName }: { variant: "top" | "bottom"; penN
               <Link
                 key={i.key}
                 href={i.href}
+                aria-current={active ? "page" : undefined}
                 className={`relative rounded-full px-3 py-1.5 text-sm font-medium ${active ? "bg-paper-2 text-ink" : "text-ink-soft hover:text-ink"} ${i.key === "new" ? "btn-primary" : ""}`}
               >
                 {i.label}
-                {!!i.badge && <span className="ml-1 rounded-full bg-marigold px-1.5 text-[0.7rem] font-bold text-on-marigold">{i.badge}</span>}
+                {!!i.badge && <span className="ml-1 rounded-full bg-marigold px-1.5 text-[0.7rem] font-bold text-on-marigold">{i.badge}<span className="sr-only"> unread</span></span>}
               </Link>
             );
           }
           if (i.key === "new") {
             return (
-              <Link key={i.key} href={i.href} aria-label={i.label} className="flex h-12 w-12 items-center justify-center rounded-full bg-marigold text-on-marigold shadow-sm active:scale-95">
+              <Link key={i.key} href={i.href} aria-label={i.label} className="flex size-[48px] shrink-0 items-center justify-center rounded-full bg-marigold text-on-marigold shadow-sm active:scale-95">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">{icons.new}</svg>
               </Link>
             );
           }
           return (
-            <Link key={i.key} href={i.href} aria-label={i.label} className={`relative flex h-12 w-12 flex-col items-center justify-center ${active ? "text-ink" : "text-muted"}`} aria-current={active ? "page" : undefined}>
+            <Link key={i.key} href={i.href} aria-label={i.badge ? `${i.label}, ${i.badge} unread` : i.label} className={`relative flex h-[48px] w-[48px] flex-col items-center justify-center ${active ? "text-ink" : "text-muted"}`} aria-current={active ? "page" : undefined}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 {icons[i.key]}
               </svg>

@@ -34,6 +34,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         />
       </head>
       <body className="min-h-dvh antialiased">
+        <a href="#content" className="skip-link btn btn-ink">Skip to content</a>
         <Suspense>
           <Flash />
         </Suspense>

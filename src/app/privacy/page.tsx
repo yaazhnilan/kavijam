@@ -4,7 +4,7 @@ export const metadata = { title: "Privacy policy" };
 
 export default function Privacy() {
   return (
-    <main className="mx-auto max-w-2xl space-y-4 px-6 py-12 leading-relaxed">
+    <main id="content" tabIndex={-1} className="mx-auto max-w-2xl space-y-4 px-6 py-12 leading-relaxed">
       <Link href="/" className="text-sm text-muted">← Kavijam</Link>
       <h1 className="text-3xl font-semibold">Privacy policy</h1>
       <p className="rounded-xl bg-paper-2 p-3 text-sm text-ink-soft">Draft for review. Have this checked before launch, including against the GDPR (EU and UK) and the CCPA (California).</p>

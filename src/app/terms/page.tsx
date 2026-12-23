@@ -4,7 +4,7 @@ export const metadata = { title: "Terms" };
 
 export default function Terms() {
   return (
-    <main className="mx-auto max-w-2xl space-y-4 px-6 py-12 leading-relaxed">
+    <main id="content" tabIndex={-1} className="mx-auto max-w-2xl space-y-4 px-6 py-12 leading-relaxed">
       <Link href="/" className="text-sm text-muted">← Kavijam</Link>
       <h1 className="text-3xl font-semibold">Terms of use</h1>
       <p className="rounded-xl bg-paper-2 p-3 text-sm text-ink-soft">Draft for review before launch.</p>

@@ -607,4 +607,53 @@ d("rewards", () => {
     expect((await owner.db.from("circle_members").delete({ count: "exact" }).eq("circle_id", circleId).eq("user_id", friend.id)).count).toBe(1);
     expect((await friend.db.from("jams").select("id").eq("id", jamId)).data).toEqual([]);
   });
+
+  it("stops a poet who left a circle from writing in or hearing about its jams", async () => {
+    const [owner, friend, third] = await Promise.all([poet(), poet(), poet()]);
+    const { data: circleId } = await owner.db.rpc("create_circle", { p_name: "Closed door", p_about: "" });
+    const { data: circle } = await owner.db.from("circles").select("invite_code").eq("id", circleId).single();
+    await friend.db.rpc("join_circle", { p_code: circle!.invite_code });
+    await third.db.rpc("join_circle", { p_code: circle!.invite_code });
+    const start = async (by: typeof owner, lines: number) =>
+      (await by.db.rpc("create_circle_jam", { p_circle: circleId, p_form: "free", p_language: "en", p_title: "", p_prompt: "", p_line_count: lines, p_first_line: "one" })).data as string;
+    const done = await start(owner, 2);
+    await friend.db.rpc("join_jam", { p_jam: done });
+    expect((await friend.db.rpc("add_line", { p_jam: done, p_body: "two" })).error).toBeNull();
+    const open = await start(owner, 2);
+    await friend.db.rpc("join_jam", { p_jam: open });
+    const theirs = await start(friend, 3);
+
+    await owner.db.from("circle_members").delete().eq("circle_id", circleId).eq("user_id", friend.id);
+    await admin.from("notifications").delete().eq("user_id", friend.id);
+
+    await admin.from("follows").insert({ follower_id: friend.id, followee_id: third.id, status: "accepted" });
+    for (const [rpc, args] of [
+      ["add_line", { p_jam: open, p_body: "still here" }],
+      ["invite_to_jam", { p_jam: open, p_target: third.id }],
+      ["invite_to_jam", { p_jam: done, p_target: third.id }],
+      ["set_jam_photo", { p_jam: theirs, p_path: null }],
+      ["enter_challenge", { p_jam: theirs }],
+    ] as const) expect((await friend.db.rpc(rpc, args)).error?.message, rpc).toBe("jam not found");
+    expect((await third.db.rpc("join_jam", { p_jam: theirs })).error).toBeNull();
+    expect((await third.db.rpc("invite_to_jam", { p_jam: theirs, p_target: friend.id })).error?.message).toBe("this person is not in the circle");
+
+    // An @mention in a first line stays inside the circle too.
+    const { data: names } = await admin.from("profiles").select("pen_name").eq("id", friend.id).single();
+    await owner.db.rpc("create_circle_jam", { p_circle: circleId, p_form: "free", p_language: "en", p_title: "", p_prompt: "", p_line_count: 3, p_first_line: `miss you @${names!.pen_name}` });
+
+    // The seat is free again, so the poem can still be finished.
+    expect((await third.db.rpc("join_jam", { p_jam: open })).error).toBeNull();
+    expect((await third.db.rpc("add_line", { p_jam: open, p_body: "the end" })).error).toBeNull();
+
+    // Finished poems keep their poets, without telling the one who left about comments.
+    expect((await owner.db.from("comments").insert({ jam_id: done, author_id: owner.id, body: "for us" })).error).toBeNull();
+    expect((await admin.from("jam_members").select("user_id").eq("jam_id", done)).data).toHaveLength(2);
+    expect((await admin.from("notifications").select("type").eq("user_id", friend.id)).data).toEqual([]);
+
+    // Leaving by yourself works the same way.
+    const last = await start(owner, 2);
+    await third.db.rpc("join_jam", { p_jam: last });
+    await third.db.from("circle_members").delete().eq("circle_id", circleId).eq("user_id", third.id);
+    expect((await admin.from("jam_members").select("user_id").eq("jam_id", last)).data).toEqual([{ user_id: owner.id }]);
+  });
 });

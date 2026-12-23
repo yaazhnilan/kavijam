@@ -11,6 +11,7 @@ export type ChatMessage = {
   shared_jam_id: string | null;
   created_at: string;
   shared_title?: string | null;
+  shared_lang?: string;
 };
 
 export function ChatRoom({
@@ -95,11 +96,11 @@ export function ChatRoom({
               <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 ${mine ? "rounded-br-sm bg-ink text-paper" : "rounded-bl-sm bg-paper-2"}`}>
                 {m.shared_jam_id && (
                   <Link href={`/jams/${m.shared_jam_id}`} className="mb-1 block rounded-lg border border-current/20 px-2 py-1 font-serif text-sm underline">
-                    📜 {m.shared_title || "Shared a poem"}
+                    <span aria-hidden="true">📜 </span><span lang={m.shared_lang}>{m.shared_title || "Shared a poem"}</span>
                   </Link>
                 )}
                 {m.body && <p dir="auto" className="whitespace-pre-wrap break-words">{m.body}</p>}
-                <p className={`mt-0.5 text-[0.65rem] ${mine ? "text-paper/60" : "text-muted"}`}>
+                <p className={`mt-0.5 text-[0.65rem] ${mine ? "text-paper/80" : "text-muted"}`}>
                   {new Date(m.created_at).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}
                 </p>
               </div>

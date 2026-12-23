@@ -22,15 +22,15 @@ export default async function Rewards() {
   return (
     <div className="space-y-8">
       <h1 className="text-2xl font-semibold">Your rewards</h1>
-      <dl className="grid grid-cols-3 gap-3 text-center">
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(5.2rem,1fr))] gap-3 text-center">
         {[
           ["Karma", (profile.karma ?? 0).toLocaleString("en")],
           ["Days in a row", streak],
           ["Best streak", profile.best_streak ?? 0],
         ].map(([label, n]) => (
-          <div key={label} className="sheet p-4">
-            <dd className="text-2xl font-semibold tabular-nums">{n}</dd>
+          <div key={label} className="sheet flex flex-col-reverse justify-end p-4">
             <dt className="text-xs text-muted">{label}</dt>
+            <dd className="text-2xl font-semibold tabular-nums">{n}</dd>
           </div>
         ))}
       </dl>
@@ -40,12 +40,12 @@ export default async function Rewards() {
 
       <section className="space-y-3" aria-labelledby="badges-h">
         <h2 id="badges-h" className="font-semibold">Badges ({earned.size} of {Object.keys(BADGES).length})</h2>
-        <ul className="grid grid-cols-2 gap-2">
+        <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
           {(Object.keys(BADGES) as BadgeId[]).map((id) => {
             const when = earned.get(id);
             return (
-              <li key={id} className={`sheet p-3 ${when ? "" : "opacity-55"}`}>
-                <p className="font-semibold">{when ? "★" : "☆"} {BADGES[id].name}</p>
+              <li key={id} className={`sheet p-3 ${when ? "" : "text-ink-soft"}`}>
+                <p className="font-semibold"><span aria-hidden="true">{when ? "★" : "☆"} </span>{BADGES[id].name}{!when && <span className="sr-only"> (not yet earned)</span>}</p>
                 <p className="text-xs text-muted">{BADGES[id].about}</p>
                 {when && <p className="mt-1 text-xs text-ok">Earned {new Date(when).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" })}</p>}
               </li>

@@ -39,9 +39,9 @@ export default async function Settings() {
 
       <Section title="Profile" id="profile">
         <form action={updateProfile} className="space-y-4" encType="multipart/form-data">
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <Avatar profile={p} size={64} />
-            <div className="min-w-0 flex-1 space-y-1">
+            <div className="min-w-0 flex-[1_1_10rem] space-y-1">
               <label className="label" htmlFor="avatar">Profile photo</label>
               <input id="avatar" name="avatar" type="file" accept="image/png,image/jpeg,image/webp" className="block w-full min-w-0 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-paper-2 file:px-3 file:py-1.5 file:font-semibold file:text-ink" />
               {p.avatar_url && (
@@ -113,7 +113,7 @@ export default async function Settings() {
               Themes and poem fonts come with <Link href="/plus" className="underline">Kavijam Plus</Link>.
             </p>
           )}
-          <fieldset disabled={!plus} className="grid gap-4 disabled:opacity-60 sm:grid-cols-2">
+          <fieldset disabled={!plus} className="grid gap-4 disabled:[&_.field]:opacity-60 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="theme">Theme</label>
               <select id="theme" name="theme" defaultValue={p.theme} className="field">

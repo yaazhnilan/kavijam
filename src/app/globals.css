@@ -1,23 +1,25 @@
 @import "tailwindcss";
 
 :root {
-  /* From the plain jamming design in Figma */
+  /* From the plain jamming design in Figma. Text colours are darker there where needed to stay readable:
+     tests/unit/contrast.test.ts checks every one of them on every background. */
   --paper: #f3f2f8;
   --paper-2: #e9e8f2;
   --card: #ffffff;
   --ink: #16163f;
   --ink-soft: #46477a;
-  --muted: #8a8aae;
+  --muted: #5f6089;
   --rule: #dddcea;
   --marigold: #f2b21b;
   --on-marigold: #16163f;
   --marigold-ink: #8a5a00;
-  --danger: #c23a2b;
-  --ok: #1f8a6e;
+  --danger: #ad3022;
+  --ok: #1a705a;
+  --on-tint: #ffffff;
   --tint-1: #d2402f;
   --tint-2: #127a82;
   --tint-3: #6a4bc4;
-  --tint-4: #b5641c;
+  --tint-4: #a95c18;
   --tint-5: #2f7d32;
   --tint-6: #c2417a;
   --shadow: 0 10px 30px -14px rgba(22, 22, 63, 0.35);
@@ -37,6 +39,7 @@
     --marigold-ink: #f6cd6a;
     --danger: #f08178;
     --ok: #4cc39f;
+    --on-tint: #16163f;
     --tint-1: #f07a6b;
     --tint-2: #4fc0c8;
     --tint-3: #a993f0;
@@ -73,6 +76,7 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
+  overflow-wrap: break-word;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -81,7 +85,7 @@ body {
   display: inline-flex; flex: none; align-items: center; justify-content: center;
   width: 1.5rem; height: 1.5rem; border-radius: 999px;
   font-family: var(--font-sans); font-size: 0.72rem; font-weight: 600;
-  color: var(--t); background: color-mix(in srgb, var(--t) 14%, transparent);
+  color: color-mix(in srgb, var(--t) 65%, var(--ink)); background: color-mix(in srgb, var(--t) 14%, transparent);
 }
 
 /* Progress dashes: one per line, filled when written */
@@ -98,7 +102,10 @@ body {
   padding: 0.55rem 1.1rem;
   font-weight: 600;
   font-size: 0.9rem;
-  white-space: nowrap;
+  /* Keeps its label on one line until it would leave the screen */
+  flex-shrink: 0;
+  max-width: 100%;
+  text-align: center;
   transition: opacity 0.15s, background 0.15s;
 }
 .btn:disabled { opacity: 0.5; }
@@ -117,7 +124,14 @@ body {
   padding: 0.6rem 0.8rem;
   font-size: 1rem;
 }
-.field:focus { outline: 2px solid var(--marigold); outline-offset: 1px; }
+.field::placeholder { color: var(--muted); opacity: 1; }
+:focus-visible, .field:focus { outline: 2px solid var(--ink); outline-offset: 2px; }
+.poem-photo :focus-visible { outline-color: #fff; }
+/* A hidden radio, checkbox or file input shows its outline on the label around it */
+label:has(> .sr-only:focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; }
+main:focus { outline: none; }
+.skip-link { position: fixed; left: 1rem; top: -5rem; z-index: 60; }
+.skip-link:focus { top: 0.75rem; }
 .label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 0.3rem; }
 .chip {
   display: inline-flex; align-items: center; gap: 0.25rem;
@@ -158,6 +172,11 @@ html { overscroll-behavior-y: contain; }
   .heart-on, .heart-burst, .poem-enter, .skeleton { animation: none; }
   .heart-burst { display: none; }
 }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
+.spin { animation: spin 0.8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 .caret { margin-left: 1px; animation: caret-blink 1s steps(1) infinite; color: var(--marigold); font-style: normal; }
 @keyframes caret-blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
@@ -169,15 +188,15 @@ html { overscroll-behavior-y: contain; }
 .poem-photo { color: #fff; overflow: hidden; background: #16163f; }
 .poem-photo .photo-bg { position: absolute; inset: 0; z-index: 0; }
 .poem-photo .photo-bg img { width: 100%; height: 100%; object-fit: cover; }
-.poem-photo .photo-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(12 12 36 / 0.5), rgb(12 12 36 / 0.72)); }
+.poem-photo .photo-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(12 12 36 / 0.66), rgb(12 12 36 / 0.78)); }
 .poem-photo > :not(.photo-bg):not([role="status"]) { position: relative; z-index: 1; }
 .poem-photo .text-muted, .poem-photo .text-ink-soft { color: rgb(255 255 255 / 0.8); }
-.poem-photo .text-ok { color: #7fe0c2; }
-.poem-photo .bg-ok { background: #7fe0c2; }
+.poem-photo .text-ok { color: #b5f2df; }
+.poem-photo .bg-ok { background: #b5f2df; }
 .poem-photo .icon-btn { color: #fff; }
 .poem-photo .icon-btn:hover { background: rgb(255 255 255 / 0.14); }
 .poem-photo .btn-ghost { color: #fff; border-color: rgb(255 255 255 / 0.45); }
-.poem-photo .poet-dot { background: rgb(255 255 255 / 0.92); }
+.poem-photo .poet-dot { --ink: #16163f; --tint-1: #d2402f; --tint-2: #127a82; --tint-3: #6a4bc4; --tint-4: #a95c18; --tint-5: #2f7d32; --tint-6: #c2417a; background: rgb(255 255 255 / 0.92); }
 .poem-photo .dashes > i { background: rgb(255 255 255 / 0.35); }
 .poem-photo .dashes > i.on { background: var(--marigold); }
 .poem-photo .mention { color: #fff; }
@@ -198,6 +217,14 @@ html { overscroll-behavior-y: contain; }
   [data-theme="dusk"], [data-theme="forest"], [data-theme="rose"] { --paper: #101127; --paper-2: #1a1b36; }
 }
 .themed { background: var(--paper); color: var(--ink); min-height: 100dvh; }
+
+/* When the device asks for more contrast */
+@media (prefers-contrast: more) {
+  :root { --muted: #3b3c68; --ink-soft: #33345e; --rule: #77779c; }
+  @media (prefers-color-scheme: dark) {
+    :root { --muted: #c4c4e0; --ink-soft: #dcdcf0; --rule: #7f80ab; }
+  }
+}
 
 /* Plus poem fonts */
 [data-font="book"] .font-serif { font-family: "Newsreader", "Noto Serif Tamil", "Noto Sans Devanagari", "Noto Naskh Arabic", "Noto Sans SC", "Noto Sans JP", Georgia, serif; }

@@ -1,4 +1,5 @@
 import type { FormId } from "./types";
+import { PROMPTS } from "./prompts";
 
 export type FormDef = {
   id: FormId;
@@ -160,6 +161,16 @@ export const isLanguage = (id: string): id is LanguageId => id in ALL_LANGUAGES;
 /** A language a new jam or profile can choose. */
 export const isLaunchLanguage = (id: string): id is LaunchLanguageId => id in LANGUAGES;
 export const languageName = (id: string) => ALL_LANGUAGES[id as LanguageId] ?? id;
+
+/**
+ * The `lang` for a poem's own words, so screen readers use the right voice.
+ * Empty means "not known": it stops the page's English from applying to a mixed poem.
+ */
+export const poemLang = (language: string) => (language === "mixed" || !isLanguage(language) ? "" : language);
+
+/** The prompt's language: the app's own prompts are English, a poet's prompt is in the poem's language. */
+export const promptLang = (jam: { language: string; prompt: string | null; challenge_id: string | null }) =>
+  jam.challenge_id || (PROMPTS as readonly string[]).includes(jam.prompt ?? "") ? "en" : poemLang(jam.language);
 
 /** Words in one line. Text without spaces between words (Chinese, Japanese) counts as one. */
 export const countWords = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;

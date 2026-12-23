@@ -54,8 +54,8 @@ export function NotificationBadge() {
   const pathname = usePathname();
   if (!notifications || pathname === "/notifications") return null;
   return (
-    <span className="absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-marigold px-1 text-center text-[0.7rem] font-bold text-[#241503]">
-      {notifications > 99 ? "99+" : notifications}
+    <span className="absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-marigold px-1 text-center text-[0.7rem] font-bold text-on-marigold">
+      {notifications > 99 ? "99+" : notifications}<span className="sr-only"> unread</span>
     </span>
   );
 }

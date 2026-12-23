@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireProfile } from "@/lib/session";
 import { JAM_SELECT, withSortedLines } from "@/lib/queries";
 import { viewerMarks } from "@/lib/viewer";
-import { FORMS, targetFor } from "@/lib/forms";
+import { FORMS, poemLang, targetFor } from "@/lib/forms";
 import { addLine, inviteToJam, joinJam, leaveJam, setJamPhoto, togglePick } from "@/app/actions/jams";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { MoodPicker } from "@/components/MoodPicker";
@@ -74,6 +74,11 @@ export default async function JamPage({ params }: { params: Promise<{ id: string
         invitees.push(other);
       }
     }
+    if (jam.circle_id) {
+      const { data: inCircle } = await supabase.from("circle_members").select("user_id").eq("circle_id", jam.circle_id);
+      const ids = new Set((inCircle ?? []).map((m) => m.user_id as string));
+      invitees = invitees.filter((p) => ids.has(p.id));
+    }
     invitees = invitees.sort((a, b) => a.pen_name.localeCompare(b.pen_name));
   }
   if (jam.status === "finished") {
@@ -108,11 +113,11 @@ export default async function JamPage({ params }: { params: Promise<{ id: string
             {jam.lines.length} of {jam.line_count} lines written.{" "}
             {form.pattern ? `Line ${nextPosition} should have about ${targetFor(jam.form, nextPosition)} ${form.unit}.` : ""}
           </p>
-          <LiveTyping jamId={jam.id} meId={profile.id} mePen={profile.pen_name} />
+          <LiveTyping jamId={jam.id} meId={profile.id} mePen={profile.pen_name} lang={poemLang(jam.language)} lines={jam.lines.length} />
           {myTurn && (
             <form action={addLine}>
               <input type="hidden" name="jam_id" value={jam.id} />
-              <LineComposer live={{ jamId: jam.id, id: profile.id, pen: profile.pen_name }} form={jam.form} position={nextPosition} placeholder={jam.lines.length ? "Write the next line…" : "Write the first line…"} />
+              <LineComposer lang={poemLang(jam.language)} live={{ jamId: jam.id, id: profile.id, pen: profile.pen_name }} form={jam.form} position={nextPosition} placeholder={jam.lines.length ? "Write the next line…" : "Write the first line…"} />
             </form>
           )}
           {isMember && !myTurn && <p className="font-serif text-ink-soft">You wrote the last line. Waiting for another poet…</p>}
@@ -172,7 +177,7 @@ export default async function JamPage({ params }: { params: Promise<{ id: string
         <section className="card space-y-3 p-4">
           <h2 className="font-semibold">Invite poets</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-lg bg-paper-2 px-3 py-1.5 font-mono tracking-widest" aria-label="Invite code">{jam.invite_code}</span>
+            <span className="rounded-lg bg-paper-2 px-3 py-1.5 font-mono tracking-widest" role="group" aria-label="Invite code">{jam.invite_code}</span>
             <CopyButton text={`/jams/${jam.id}`} label="Share link" />
           </div>
           {invitees.length > 0 && (

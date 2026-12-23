@@ -35,18 +35,21 @@ export function Flash() {
     return () => clearTimeout(t);
   }, [shown]);
 
-  if (!shown) return null;
+  // Both regions are always on the page, so screen readers notice when text lands in them.
+  const note = shown && (
+    <div
+      className={`pointer-events-auto max-w-md rounded-2xl border px-4 py-3 text-sm shadow-lg bg-card ${
+        shown.kind === "error" ? "border-danger text-danger" : "border-ok text-ok"
+      }`}
+      onClick={() => setShown(null)}
+    >
+      {shown.text}
+    </div>
+  );
   return (
     <div className="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-4">
-      <div
-        role={shown.kind === "error" ? "alert" : "status"}
-        className={`pointer-events-auto max-w-md rounded-2xl border px-4 py-3 text-sm shadow-lg bg-card ${
-          shown.kind === "error" ? "border-danger text-danger" : "border-ok text-ok"
-        }`}
-        onClick={() => setShown(null)}
-      >
-        {shown.text}
-      </div>
+      <div role="alert">{shown?.kind === "error" && note}</div>
+      <div role="status">{shown?.kind === "ok" && note}</div>
     </div>
   );
 }

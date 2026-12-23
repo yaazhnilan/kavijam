@@ -55,15 +55,15 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ t
 function FeedTabs({ tab, swipe }: { tab: FeedTab; swipe: boolean }) {
   const view = swipe ? "&view=swipe" : "";
   return (
-    <div className="flex items-start gap-5">
-      <div className="flex gap-5" role="tablist">
+    <div className="flex flex-wrap items-start gap-x-5 gap-y-2">
+      <nav className="flex flex-wrap gap-x-5" aria-label="Poems from">
         {(["latest", "following"] as const).map((t) => (
-          <Link key={t} href={`/feed?tab=${t}${view}`} role="tab" aria-selected={tab === t} className={`flex flex-col items-center gap-1.5 text-[0.95rem] font-semibold ${tab === t ? "text-ink" : "text-muted"}`}>
+          <Link key={t} href={`/feed?tab=${t}${view}`} aria-current={tab === t ? "page" : undefined} className={`flex flex-col items-center gap-1.5 text-[0.95rem] font-semibold ${tab === t ? "text-ink" : "text-muted"}`}>
             {t === "latest" ? "For you" : "Following"}
             <span className={`h-[3px] w-[22px] rounded-full ${tab === t ? "bg-marigold" : "bg-transparent"}`} aria-hidden="true" />
           </Link>
         ))}
-      </div>
+      </nav>
       <Link href={`/feed?tab=${tab}${swipe ? "" : "&view=swipe"}`} className="btn btn-ghost ml-auto px-3 py-1 text-xs">
         {swipe ? "List view" : "Swipe view"}
       </Link>

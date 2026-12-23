@@ -31,9 +31,9 @@ A circle, its jams, their lines and comments, and its chat SHALL be visible only
 - **WHEN** a poet outside the circle opens or tries to join one of its jams
 - **THEN** the jam and its lines are not shown, and joining is refused
 
-#### Scenario: Removed poet
-- **WHEN** the owner removes a poet from the circle
-- **THEN** that poet can no longer see the circle's jams
+#### Scenario: Poet who left or was removed
+- **WHEN** a poet leaves the circle or the owner removes them
+- **THEN** they can no longer see, write in, invite to or hear about the circle's jams, and their seat in open ones is free
 
 ### Requirement: Circle jams
 Any member SHALL be able to start a jam in the circle, and the other members SHALL be notified.

@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { ReportForm } from "@/components/ReportForm";
 import { acceptConversation, declineConversation, toggleMute } from "@/app/actions/messages";
 import { block } from "@/app/actions/social";
+import { poemLang } from "@/lib/forms";
 import type { MiniProfile } from "@/lib/types";
 
 export const metadata = { title: "Chat" };
@@ -25,7 +26,7 @@ export default async function Chat({ params }: { params: Promise<{ id: string }>
   const other = members?.find((m) => m.user_id !== profile.id)?.profile as unknown as MiniProfile | undefined;
 
   const [{ data: msgs }, { data: blockedEither }] = await Promise.all([
-    supabase.from("messages").select("id, sender_id, body, shared_jam_id, created_at, shared:jams(title, form)").eq("conversation_id", id).order("created_at", { ascending: true }).limit(200),
+    supabase.from("messages").select("id, sender_id, body, shared_jam_id, created_at, shared:jams(title, form, language)").eq("conversation_id", id).order("created_at", { ascending: true }).limit(200),
     other ? supabase.rpc("is_blocked_between", { a: profile.id, b: other.id }) : Promise.resolve({ data: false }),
   ]);
 
@@ -35,13 +36,14 @@ export default async function Chat({ params }: { params: Promise<{ id: string }>
   ]);
 
   const initial: ChatMessage[] = (msgs ?? []).map((m) => {
-    const shared = m.shared as unknown as { title: string | null; form: string } | null;
+    const shared = m.shared as unknown as { title: string | null; form: string; language: string } | null;
     return {
       id: m.id,
       sender_id: m.sender_id,
       body: m.body,
       shared_jam_id: m.shared_jam_id,
       created_at: m.created_at,
+      shared_lang: shared?.title ? poemLang(shared.language) : undefined,
       shared_title: shared ? shared.title || `A ${shared.form}` : null,
     };
   });
@@ -52,12 +54,12 @@ export default async function Chat({ params }: { params: Promise<{ id: string }>
 
   return (
     <div className="space-y-4">
-      <header className="flex items-center gap-3 border-b border-rule pb-3">
+      <header className="flex flex-wrap items-center gap-3 border-b border-rule pb-3">
         <Link href="/messages" className="text-muted" aria-label="Back to messages">←</Link>
         {other ? (
-          <Link href={`/u/${other.pen_name}`} className="flex items-center gap-2">
+          <Link href={`/u/${other.pen_name}`} className="flex min-w-0 items-center gap-2">
             <Avatar profile={other} size={36} />
-            <span>
+            <span className="min-w-0 break-words">
               <span className="block font-semibold leading-tight">{other.display_name || other.pen_name}</span>
               <span className="block text-xs text-muted">@{other.pen_name}</span>
             </span>
@@ -110,7 +112,7 @@ export default async function Chat({ params }: { params: Promise<{ id: string }>
               .slice(-10)
               .map((m) => (
                 <li key={m.id} className="flex items-center justify-between gap-2">
-                  <span className="truncate">“{m.body || m.shared_title}”</span>
+                  <span lang={m.body ? undefined : m.shared_lang} className="min-w-0 truncate">“{m.body || m.shared_title}”</span>
                   <ReportForm targetType="message" targetId={m.id} />
                 </li>
               ))}
