@@ -4,12 +4,13 @@ import { getSession } from "@/lib/session";
 import { Wordmark } from "@/components/Logo";
 import { SubmitButton } from "@/components/SubmitButton";
 import { signIn } from "@/app/actions/auth";
+import { safeNext } from "@/lib/safe-next";
 import { SocialSignIn } from "@/components/SocialSignIn";
 
 export default async function Landing({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { user, profile } = await getSession();
   const { next } = await searchParams;
-  if (user && profile) redirect(profile.onboarded_at ? next || "/feed" : "/welcome");
+  if (user && profile) redirect(profile.onboarded_at ? safeNext(next) : "/welcome");
 
   return (
     <main id="content" tabIndex={-1} className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-8 px-6 py-12">

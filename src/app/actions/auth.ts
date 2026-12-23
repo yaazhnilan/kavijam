@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { fail } from "@/lib/flash";
+import { safeNext } from "@/lib/safe-next";
 
 async function siteUrl() {
   if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
@@ -12,11 +13,6 @@ async function siteUrl() {
 }
 
 const str = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
-
-function safeNext(next: FormDataEntryValue | null) {
-  const n = typeof next === "string" ? next : "";
-  return n.startsWith("/") && !n.startsWith("//") ? n : "/feed";
-}
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -88,7 +84,22 @@ export async function updatePassword(formData: FormData) {
   redirect("/feed?ok=Password updated");
 }
 
+/** Supabase hands out a sign-in address even for a provider that is off, and opening it shows an error page. So ask first. */
+async function isSwitchedOn(provider: "google" | "apple") {
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, {
+      headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! },
+      cache: "no-store",
+    });
+    const settings = (await res.json()) as { external?: Record<string, boolean> };
+    return settings.external?.[provider] !== false;
+  } catch {
+    return true; // couldn't tell, so let them try
+  }
+}
+
 async function signInWith(provider: "google" | "apple", label: string, formData: FormData) {
+  if (!(await isSwitchedOn(provider))) return fail(`${label} sign-in isn't set up yet. Use email instead.`, "/");
   const supabase = await createClient();
   const next = safeNext(formData.get("next"));
   const { data, error } = await supabase.auth.signInWithOAuth({

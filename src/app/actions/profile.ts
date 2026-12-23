@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { isLanguage, isLaunchLanguage } from "@/lib/forms";
 import { requireProfile, getSession } from "@/lib/session";
 import { back, errorText, fail } from "@/lib/flash";
+import { safeNext } from "@/lib/safe-next";
 
 const str = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
 const orNull = (v: string) => (v === "" ? null : v);
@@ -32,8 +33,7 @@ export async function completeOnboarding(formData: FormData) {
     })
     .eq("id", user.id);
   if (error) return fail(errorText(error));
-  const next = str(formData.get("next"));
-  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/feed");
+  redirect(safeNext(formData.get("next")));
 }
 
 async function uploadImage(file: File, userId: string, kind: "avatar" | "cover", supabase: Awaited<ReturnType<typeof requireProfile>>["supabase"]) {

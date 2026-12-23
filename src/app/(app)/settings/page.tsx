@@ -8,6 +8,7 @@ import { unblock } from "@/app/actions/social";
 import { SubmitButton } from "@/components/SubmitButton";
 import { PeopleList } from "@/components/PeopleList";
 import { Avatar } from "@/components/Avatar";
+import { ImageInput } from "@/components/ImageInput";
 import type { MiniProfile } from "@/lib/types";
 
 import { InstallCard } from "@/components/InstallApp";
@@ -43,7 +44,7 @@ export default async function Settings() {
             <Avatar profile={p} size={64} />
             <div className="min-w-0 flex-[1_1_10rem] space-y-1">
               <label className="label" htmlFor="avatar">Profile photo</label>
-              <input id="avatar" name="avatar" type="file" accept="image/png,image/jpeg,image/webp" className="block w-full min-w-0 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-paper-2 file:px-3 file:py-1.5 file:font-semibold file:text-ink" />
+              <ImageInput name="avatar" />
               {p.avatar_url && (
                 <label className="flex items-center gap-2 text-xs text-muted"><input type="checkbox" name="remove_avatar" /> Remove photo</label>
               )}
@@ -51,7 +52,7 @@ export default async function Settings() {
           </div>
           <div className="space-y-1">
             <label className="label" htmlFor="cover">Cover image</label>
-            <input id="cover" name="cover" type="file" accept="image/png,image/jpeg,image/webp" className="block w-full min-w-0 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-paper-2 file:px-3 file:py-1.5 file:font-semibold file:text-ink" />
+            <ImageInput name="cover" />
             {p.cover_url && (
               <label className="flex items-center gap-2 text-xs text-muted"><input type="checkbox" name="remove_cover" /> Remove cover</label>
             )}
