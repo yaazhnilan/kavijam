@@ -96,6 +96,45 @@ d("jams", () => {
     expect((await c.db.rpc("join_jam", { p_jam: jamId })).error?.message).toMatch(/finished/);
   });
 
+  it("adds a line written offline only at its own place, and only once", async () => {
+    const [x, y, z, outsider] = await Promise.all([poet(), poet(), poet(), poet()]);
+    const { data: jam } = await x.db.rpc("create_jam", { p_form: "free", p_language: "en", p_title: "", p_prompt: "", p_line_count: 4, p_first_line: "one" });
+    await Promise.all([y, z].map((p) => p.db.rpc("join_jam", { p_jam: jam })));
+    const at = async (p: Poet, body: string, position: number | null) => (await p.db.rpc("add_line_at", { p_jam: jam, p_body: body, p_position: position })).error?.message;
+    const poem = async () => (await admin.from("lines").select("body").eq("jam_id", jam).order("position")).data!.map((l) => l.body);
+
+    // Every rule of add_line still applies.
+    expect(await at(x, "me again", 2)).toMatch(/wait for someone else/);
+    expect(await at(outsider, "sneaky", 2)).toMatch(/join the jam/);
+    await admin.from("profiles").update({ suspended_at: new Date().toISOString() }).eq("id", y.id);
+    expect(await at(y, "two", 2)).toMatch(/not allowed/);
+    await admin.from("profiles").update({ suspended_at: null }).eq("id", y.id);
+    const visitor = createClient(URL, ANON, { auth: { persistSession: false } });
+    expect((await visitor.rpc("add_line_at", { p_jam: jam, p_body: "hi", p_position: 2 })).error?.code).toBe("42501");
+    expect(await poem()).toEqual(["one"]);
+
+    // Two poets at once: one gets the place, the other hears why not.
+    const both = await Promise.all([at(y, " two ", 2), at(z, "also two", 2)]);
+    expect(both.filter((e) => e === undefined)).toHaveLength(1);
+    expect(both.filter(Boolean)).toEqual(["someone else wrote this line first"]);
+    const [winner, loser] = both[0] === undefined ? [y, z] : [z, y];
+    const words = winner === y ? " two " : "also two";
+
+    // The answer got lost and it's sent again: fine, but added once. Even after the next line.
+    expect(await at(winner, words, 2)).toBeUndefined();
+    expect(await at(loser, "three", 3)).toBeUndefined();
+    expect(await at(winner, words, 2)).toBeUndefined();
+    expect(await at(winner, "other words", 2)).toMatch(/already wrote/);
+    for (const place of [0, 9, null]) expect(await at(winner, "lost", place)).toMatch(/has changed/);
+    expect(await poem()).toEqual(["one", words.trim(), "three"]);
+
+    // A retry of the line that finished the poem is fine too.
+    expect(await at(winner, "four", 4)).toBeUndefined();
+    expect(await at(winner, "four", 4)).toBeUndefined();
+    expect(await at(loser, "five", 5)).toMatch(/finished/);
+    expect(await poem()).toHaveLength(4);
+  });
+
   it("caps members at the line count and blocks direct inserts", async () => {
     const { data: jamId } = await a.db.rpc("create_jam", { p_form: "kural", p_language: "ta", p_title: "", p_prompt: "", p_line_count: 0, p_first_line: "" });
     expect((await b.db.rpc("join_jam", { p_jam: jamId })).error).toBeNull();
@@ -654,6 +693,10 @@ d("rewards", () => {
     const last = await start(owner, 2);
     await third.db.rpc("join_jam", { p_jam: last });
     await third.db.from("circle_members").delete().eq("circle_id", circleId).eq("user_id", third.id);
+    // A line that waited on their phone doesn't get in either, even if a seat were left behind.
+    await admin.from("jam_members").insert({ jam_id: last, user_id: third.id });
+    expect((await third.db.rpc("add_line_at", { p_jam: last, p_body: "late", p_position: 2 })).error?.message).toBe("jam not found");
+    await admin.from("jam_members").delete().eq("jam_id", last).eq("user_id", third.id);
     expect((await admin.from("jam_members").select("user_id").eq("jam_id", last)).data).toEqual([{ user_id: owner.id }]);
   });
 });

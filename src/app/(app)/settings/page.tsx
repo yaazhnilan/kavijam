@@ -3,6 +3,7 @@ import { requireProfile } from "@/lib/session";
 import { FORMS, LANGUAGES, languageName } from "@/lib/forms";
 import { deleteAccount, updateExtras, updatePrivacy, updateProfile } from "@/app/actions/profile";
 import { isPlus } from "@/lib/pay";
+import { ForgetLines } from "@/components/ForgetLines";
 import { signOut } from "@/app/actions/auth";
 import { unblock } from "@/app/actions/social";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -209,19 +210,23 @@ export default async function Settings() {
         <div className="flex flex-wrap gap-2">
           <Link href="/reset-password" className="btn btn-ghost">Change password</Link>
           <a href="/api/export" className="btn btn-ghost" download>Download my data</a>
-          <form action={signOut}>
-            <SubmitButton className="btn btn-ghost">Sign out</SubmitButton>
-          </form>
+          <ForgetLines>
+            <form action={signOut}>
+              <SubmitButton className="btn btn-ghost">Sign out</SubmitButton>
+            </form>
+          </ForgetLines>
           {p.is_admin && <Link href="/admin" className="btn btn-ghost">Admin</Link>}
         </div>
         <details className="space-y-3">
           <summary className="cursor-pointer text-sm text-danger">Delete my account</summary>
-          <form action={deleteAccount} className="mt-3 space-y-2">
-            <p className="text-sm text-ink-soft">This removes your profile, follows and messages. Lines you wrote in shared poems stay, credited to &quot;former poet&quot;. This can&apos;t be undone.</p>
-            <label className="label" htmlFor="confirm">Type your pen name ({p.pen_name}) to confirm</label>
-            <input id="confirm" name="confirm" className="field" autoComplete="off" required />
-            <SubmitButton className="btn btn-danger" pendingText="Deleting…">Delete account forever</SubmitButton>
-          </form>
+          <ForgetLines confirm={p.pen_name}>
+            <form action={deleteAccount} className="mt-3 space-y-2">
+              <p className="text-sm text-ink-soft">This removes your profile, follows and messages. Lines you wrote in shared poems stay, credited to &quot;former poet&quot;. This can&apos;t be undone.</p>
+              <label className="label" htmlFor="confirm">Type your pen name ({p.pen_name}) to confirm</label>
+              <input id="confirm" name="confirm" className="field" autoComplete="off" required />
+              <SubmitButton className="btn btn-danger" pendingText="Deleting…">Delete account forever</SubmitButton>
+            </form>
+          </ForgetLines>
         </details>
         <p className="text-xs text-muted">
           <Link href="/privacy" className="underline">Privacy policy</Link> · <Link href="/terms" className="underline">Terms</Link>
