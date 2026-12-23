@@ -7,7 +7,8 @@ export type Draft = { id: string; pen: string; text: string };
 export type Here = { id: string; pen: string };
 
 type Entry = {
-  ch: RealtimeChannel;
+  /** Set once the channel is open. */
+  ch?: RealtimeChannel;
   refs: number;
   onDraft: Set<(d: Draft) => void>;
   onHere: Set<(h: Here[]) => void>;
@@ -16,41 +17,58 @@ type Entry = {
 };
 
 const channels = new Map<string, Entry>();
+/** Channels still closing. The client would hand the old one back if we asked for the same name too soon. */
+const closing = new Map<string, Promise<unknown>>();
 
 /**
  * One realtime channel per jam, shared by the composer (which sends drafts)
  * and the live view (which shows other poets' drafts and who's here).
  * Drafts are broadcast only; nothing is stored until the line is added.
+ * The channel is private: rules on `realtime.messages` decide who may listen and send,
+ * once, when joining.
  */
 function join(jamId: string): Entry {
   let e = channels.get(jamId);
   if (!e) {
-    const ch = browserClient().channel(`typing:${jamId}`, { config: { broadcast: { self: false }, presence: { key: "" } } });
-    const entry: Entry = { ch, refs: 0, onDraft: new Set(), onHere: new Set(), subscribed: false };
-    ch.on("broadcast", { event: "draft" }, ({ payload }) => entry.onDraft.forEach((f) => f(payload as Draft)));
-    ch.on("presence", { event: "sync" }, () => {
-      const seen = new Map<string, Here>();
-      for (const metas of Object.values(ch.presenceState<Here>())) for (const m of metas) seen.set(m.id, { id: m.id, pen: m.pen });
-      entry.onHere.forEach((f) => f([...seen.values()]));
-    });
-    ch.subscribe((status) => {
-      if (status === "SUBSCRIBED") {
-        entry.subscribed = true;
-        if (entry.me) ch.track(entry.me);
-      }
-    });
-    channels.set(jamId, (e = entry));
+    e = { refs: 0, onDraft: new Set(), onHere: new Set(), subscribed: false };
+    channels.set(jamId, e);
+    open(jamId, e);
   }
   e.refs++;
   return e;
+}
+
+async function open(jamId: string, entry: Entry) {
+  await closing.get(jamId);
+  const db = browserClient();
+  await db.realtime.setAuth();
+  if (channels.get(jamId) !== entry) return; // left before it opened
+  const ch = db.channel(`typing:${jamId}`, { config: { private: true, broadcast: { self: false }, presence: { key: "" } } });
+  entry.ch = ch;
+  ch.on("broadcast", { event: "draft" }, ({ payload }) => entry.onDraft.forEach((f) => f(payload as Draft)));
+  ch.on("presence", { event: "sync" }, () => {
+    const seen = new Map<string, Here>();
+    for (const metas of Object.values(ch.presenceState<Here>())) for (const m of metas) seen.set(m.id, { id: m.id, pen: m.pen });
+    entry.onHere.forEach((f) => f([...seen.values()]));
+  });
+  ch.subscribe((status) => {
+    if (status === "SUBSCRIBED") {
+      entry.subscribed = true;
+      if (entry.me) ch.track(entry.me);
+    }
+  });
 }
 
 function leave(jamId: string) {
   const e = channels.get(jamId);
   if (!e) return;
   if (--e.refs <= 0) {
-    browserClient().removeChannel(e.ch);
     channels.delete(jamId);
+    if (!e.ch) return;
+    const done = browserClient().removeChannel(e.ch).catch(() => undefined).then(() => {
+      if (closing.get(jamId) === done) closing.delete(jamId);
+    });
+    closing.set(jamId, done);
   }
 }
 
@@ -58,7 +76,7 @@ function leave(jamId: string) {
 export function watchJam(jamId: string, me: Here, onDraft: (d: Draft) => void, onHere: (h: Here[]) => void) {
   const e = join(jamId);
   e.me = me;
-  if (e.subscribed) e.ch.track(me);
+  if (e.subscribed) e.ch?.track(me);
   e.onDraft.add(onDraft);
   e.onHere.add(onHere);
   return () => {
@@ -77,7 +95,7 @@ export function draftSender(jamId: string, me: Here) {
   const flush = () => {
     timer = null;
     last = Date.now();
-    e.ch.send({ type: "broadcast", event: "draft", payload: { ...me, text: pending } satisfies Draft });
+    e.ch?.send({ type: "broadcast", event: "draft", payload: { ...me, text: pending } satisfies Draft });
   };
   return {
     send(text: string) {

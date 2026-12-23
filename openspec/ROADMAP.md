@@ -2,13 +2,14 @@
 
 Every planned item that isn't built, and where it came from. Nothing here is approved until the owner says so. Sources: the v2 plan of 6 December 2026, the v1 plan, `README.md`, and the notes left when each phase was finished.
 
-## Proposed, waiting for the owner
+## Proposed or built
 
-In the order we suggest building them. Each has a folder in `changes/`.
+In the order we suggest building them. The source column says which are built. Each has a folder in `changes/`.
 
 | Change | What people get | Source |
 |---|---|---|
 | `accessibility-pass` | Text and controls everyone can read and use | v2 plan, phase 4; built, by-hand screen reader check still to do |
+| `private-live-drafts` | The line being typed stays with the people allowed to see it | security review of 22 December 2026; built |
 | `write-lines-offline` | A line survives a lost connection | v2 plan, phase 4; not built |
 | `circle-leaderboard` | Who wrote most in the circle this month | v2 plan, circles; not built |
 | `photo-for-each-line` | A photo with your own line | v2 plan, phase 3; only one photo per poem was built |
