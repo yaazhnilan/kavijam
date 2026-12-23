@@ -209,6 +209,16 @@ test("poets see each other's line as it's being typed", async ({ browser }) => {
   // Clearing the draft removes it
   await arun.getByPlaceholder("Write the next line…").fill("");
   await expect(meera.getByText(`at_${id} is writing…`)).toBeHidden({ timeout: 10_000 });
+
+  // A visitor sees who's writing, and once they join, the others see them write too, without a reload
+  const { page: lila } = await signUpPoet(browser, `lt_${id}`);
+  await lila.goto(new URL(meera.url()).pathname);
+  await expect(meera.getByText(/Here now:.*lt_/)).toBeVisible({ timeout: 15_000 });
+  await arun.getByPlaceholder("Write the next line…").pressSequentially("steam on glass", { delay: 30 });
+  await expect(lila.getByText("steam on glass")).toBeVisible({ timeout: 10_000 });
+  await lila.getByRole("button", { name: "Join this jam" }).click();
+  await lila.getByPlaceholder("Write the next line…").pressSequentially("the kettle sings", { delay: 60 });
+  await expect(meera.getByText("the kettle sings")).toBeVisible({ timeout: 10_000 });
 });
 
 test("jamming: a photo card, @mentions, quick match, swipe view and a share image", async ({ browser, request }) => {

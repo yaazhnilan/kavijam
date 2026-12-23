@@ -113,7 +113,8 @@ export default async function JamPage({ params }: { params: Promise<{ id: string
             {jam.lines.length} of {jam.line_count} lines written.{" "}
             {form.pattern ? `Line ${nextPosition} should have about ${targetFor(jam.form, nextPosition)} ${form.unit}.` : ""}
           </p>
-          <LiveTyping jamId={jam.id} meId={profile.id} mePen={profile.pen_name} lang={poemLang(jam.language)} lines={jam.lines.length} />
+          {/* A new key when a visitor joins: what they may send is decided when the live channel opens. */}
+          <LiveTyping key={isMember ? "poet" : "visitor"} jamId={jam.id} meId={profile.id} mePen={profile.pen_name} lang={poemLang(jam.language)} lines={jam.lines.length} />
           {myTurn && (
             <form action={addLine}>
               <input type="hidden" name="jam_id" value={jam.id} />
