@@ -65,9 +65,10 @@ test("a poet can't write twice in a row, even from a page left open elsewhere", 
   await addLine(ravi, jam, "written on the laptop");
   await ravi.page.getByPlaceholder(nextLine).fill("and again on the phone");
   await ravi.page.getByRole("button", { name: "Add line" }).click();
-  await expect(note(ravi.page, "wait for someone else to add the next line")).toBeVisible();
-  await expect(ravi.page.getByText("written on the laptop")).toBeVisible();
-  await expect(ravi.page.getByText("and again on the phone")).toBeHidden();
+  await expect(note(ravi.page, "You already wrote this line")).toBeVisible();
+  await expect(ravi.page.getByRole("img", { name: "2 of 4 lines written" })).toBeVisible();
+  await expect(ravi.page.getByTestId("poem-card")).toContainText("written on the laptop");
+  await expect(ravi.page.getByTestId("poem-card")).not.toContainText("and again on the phone");
 });
 
 test("a code works in lower case, a wrong one is refused, and a full jam says so", async ({ poet }) => {
