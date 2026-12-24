@@ -617,6 +617,15 @@ d("rewards", () => {
     expect((await a.db.from("challenges").insert({ week_start: "2027-01-04", title: "Nope", prompt: "Not an admin" })).error).toBeTruthy();
   });
 
+  it("keeps circle jams out of the challenge", async () => {
+    const a = await poet();
+    const { data: circle } = await a.db.rpc("create_circle", { p_name: "Challengers", p_about: "" });
+    const { data: jam } = await a.db.rpc("create_circle_jam", { p_circle: circle, p_form: "free", p_language: "en", p_title: "Ours", p_prompt: "", p_line_count: 2, p_first_line: "just us" });
+    expect((await a.db.rpc("enter_challenge", { p_jam: jam })).error?.message).toMatch(/circle jams don't take part/);
+    const { data } = await admin.from("jams").select("circle_id, challenge_id").eq("id", jam).single();
+    expect(data).toEqual({ circle_id: circle, challenge_id: null });
+  });
+
   it("keeps circle jams and chat to the circle's poets", async () => {
     const [owner, friend, outsider] = await Promise.all([poet(), poet(), poet()]);
     const { data: circleId } = await owner.db.rpc("create_circle", { p_name: "Sunday poets", p_about: "" });
