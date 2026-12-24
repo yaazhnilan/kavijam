@@ -37,6 +37,8 @@ export function LineComposer({
   children,
   live,
   lang,
+  value,
+  onChange,
 }: {
   name?: string;
   form: FormId;
@@ -48,8 +50,12 @@ export function LineComposer({
   live?: { jamId: string; id: string; pen: string };
   /** The poem's language, for the keyboard, spelling and screen readers. */
   lang?: string;
+  /** Set both to keep the words outside the box. */
+  value?: string;
+  onChange?: (text: string) => void;
 }) {
-  const [text, setText] = useState("");
+  const [own, setOwn] = useState("");
+  const text = value ?? own;
   const counterId = useId();
   const limit = FORMS[form].wordLimit;
   const sender = useRef<ReturnType<typeof draftSender> | null>(null);
@@ -69,7 +75,7 @@ export function LineComposer({
         value={text}
         onChange={(e) => {
           const v = e.target.value.replace(/\n/g, " ");
-          setText(v);
+          (onChange ?? setOwn)(v);
           sender.current?.send(v);
         }}
         rows={2}

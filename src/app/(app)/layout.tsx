@@ -4,6 +4,7 @@ import { Wordmark } from "@/components/Logo";
 import { Avatar } from "@/components/Avatar";
 import { NavLinks } from "@/components/NavLinks";
 import { NotificationBadge, UnreadProvider } from "@/components/UnreadProvider";
+import { WaitingLines } from "@/components/WaitingLines";
 import { viewerTimeZone } from "@/lib/today";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -55,7 +56,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <p className="bg-danger/10 px-4 py-2 text-sm text-danger">Your account is suspended. You can read, but not write, follow or message.</p>
         )}
 
-        <main id="content" tabIndex={-1} className="flex-1 px-5 pb-32 pt-2 sm:pb-10">{children}</main>
+        <main id="content" tabIndex={-1} className="flex-1 px-5 pb-32 pt-2 sm:pb-10">
+          <WaitingLines meId={profile.id} />
+          {children}
+        </main>
 
         <nav aria-label="Main" className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 sm:hidden">
           <div className="mx-auto flex h-[64px] max-w-md items-center justify-around rounded-full bg-card px-2 shadow-[var(--shadow)] ring-1 ring-rule">

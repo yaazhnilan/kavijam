@@ -4,13 +4,13 @@ import { requireProfile } from "@/lib/session";
 import { JAM_SELECT, withSortedLines } from "@/lib/queries";
 import { viewerMarks } from "@/lib/viewer";
 import { FORMS, poemLang, targetFor } from "@/lib/forms";
-import { addLine, inviteToJam, joinJam, leaveJam, setJamPhoto, togglePick } from "@/app/actions/jams";
+import { inviteToJam, joinJam, leaveJam, setJamPhoto, togglePick } from "@/app/actions/jams";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { MoodPicker } from "@/components/MoodPicker";
 import { isMood } from "@/lib/rewards";
 import { sharePoem } from "@/app/actions/messages";
 import { PoemCard } from "@/components/PoemCard";
-import { LineComposer } from "@/components/LineComposer";
+import { LineBox } from "@/components/LineBox";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { CopyButton } from "@/components/CopyButton";
 import { Avatar } from "@/components/Avatar";
@@ -116,10 +116,7 @@ export default async function JamPage({ params }: { params: Promise<{ id: string
           {/* A new key when a visitor joins: what they may send is decided when the live channel opens. */}
           <LiveTyping key={isMember ? "poet" : "visitor"} jamId={jam.id} meId={profile.id} mePen={profile.pen_name} lang={poemLang(jam.language)} lines={jam.lines.length} />
           {myTurn && (
-            <form action={addLine}>
-              <input type="hidden" name="jam_id" value={jam.id} />
-              <LineComposer lang={poemLang(jam.language)} live={{ jamId: jam.id, id: profile.id, pen: profile.pen_name }} form={jam.form} position={nextPosition} placeholder={jam.lines.length ? "Write the next line…" : "Write the first line…"} />
-            </form>
+            <LineBox jamId={jam.id} me={{ id: profile.id, pen: profile.pen_name }} form={jam.form} position={nextPosition} lang={poemLang(jam.language)} />
           )}
           {isMember && !myTurn && <p className="font-serif text-ink-soft">You wrote the last line. Waiting for another poet…</p>}
           {!isMember && !full && (

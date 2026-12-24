@@ -8,7 +8,7 @@ import { requireProfile } from "@/lib/session";
 import { back, errorText, fail } from "@/lib/flash";
 import { containsProfanity } from "@/lib/profanity";
 
-const str = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
 export async function createJam(formData: FormData) {
   const { supabase } = await requireProfile();
@@ -90,20 +90,33 @@ export async function leaveJam(formData: FormData) {
   redirect("/jams");
 }
 
-export async function addLine(formData: FormData) {
+/** Rules the database refuses with. Anything else (no connection, a restart) is worth another try. */
+const REFUSED = /^(P0001|42501|22|23)/;
+
+/** Adds a line at its place in the poem. `refused` says why not. Throws when it's worth trying again. */
+export async function sendLine(jamId: string, text: string, position: number): Promise<{ refused?: string }> {
   const { supabase } = await requireProfile();
-  const jamId = str(formData.get("jam_id"));
-  const body = str(formData.get("body"));
-  if (!body) return fail("Write a line first");
-  if (body.length > 200) return fail("Lines can be up to 200 characters");
-  if (containsProfanity(body)) return fail("Please keep it kind. Try different words.");
-  const { error } = await supabase.rpc("add_line", { p_jam: jamId, p_body: body });
-  if (error) return fail(errorText(error));
+  const body = str(text);
+  if (!body) return { refused: "Write a line first" };
+  if (body.length > 200) return { refused: "Lines can be up to 200 characters" };
+  if (containsProfanity(body)) return { refused: "Please keep it kind. Try different words." };
+  const { error } = await supabase.rpc("add_line_at", { p_jam: str(jamId), p_body: body, p_position: Number(position) || 0 });
+  if (error && !REFUSED.test(error.code ?? "")) throw new Error("line not sent");
+  revalidatePath(`/jams/${str(jamId)}`);
+  if (error) {
+    const why = errorText(error);
+    return { refused: why[0].toUpperCase() + why.slice(1) };
+  }
   // That line may have finished the poem: show it in the shared feed straight away.
-  const { data: jam } = await supabase.from("jams").select("status").eq("id", jamId).single();
+  const { data: jam } = await supabase.from("jams").select("status").eq("id", str(jamId)).single();
   if (jam?.status === "finished") updateTag(FEED_TAG);
-  revalidatePath(`/jams/${jamId}`);
-  return back();
+  return {};
+}
+
+/** The same, for a form sent before the page has loaded fully. */
+export async function addLine(formData: FormData) {
+  const { refused } = await sendLine(str(formData.get("jam_id")), str(formData.get("body")), Number(formData.get("position")));
+  return refused ? fail(refused) : back();
 }
 
 export async function toggleLike(formData: FormData) {
