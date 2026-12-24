@@ -246,7 +246,9 @@ test("jamming: a photo card, @mentions, quick match, swipe view and a share imag
 
   // Kofi joins Ana's jam and mentions her
   await kofi.goto(jamUrl);
-  await kofi.getByRole("button", { name: "Join this jam" }).click();
+  // Quick match may already have seated him in this very jam
+  await expect(kofi.getByRole("button", { name: /Join this jam|Add line/ })).toBeVisible();
+  if (await kofi.getByRole("button", { name: "Join this jam" }).isVisible()) await kofi.getByRole("button", { name: "Join this jam" }).click();
   await kofi.getByPlaceholder("Write the next line…").fill(`@ana_${id} hums the last light home`);
   await kofi.getByRole("button", { name: "Add line" }).click();
   await expect(kofi.getByRole("link", { name: `@ana_${id}` })).toBeVisible();
@@ -355,6 +357,7 @@ test("paid extras: Plus, a print, and the yearly book show their prices and stay
   await sara.goto(jamUrl);
   await sara.getByPlaceholder("Write the next line…").fill("we walk home salted");
   await sara.getByRole("button", { name: "Add line" }).click();
+  await expect(sara.getByRole("button", { name: /Like/ })).toBeVisible();
 
   // Prints
   await omar.goto(jamUrl);

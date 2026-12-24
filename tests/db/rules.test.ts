@@ -578,7 +578,7 @@ d("rewards", () => {
     await finishedJam(a, b, ["three", "four"]);
     expect(await profileOf(a.id)).toMatchObject({ streak_days: 1, best_streak: 1 });
     // Pretend a wrote yesterday too.
-    await admin.from("profiles").update({ last_write_day: new Date(Date.now() - 86_400_000 * 1.5).toISOString().slice(0, 10), streak_days: 6, best_streak: 6 }).eq("id", a.id);
+    await admin.from("profiles").update({ last_write_day: new Date(Date.now() - 86_400_000).toISOString().slice(0, 10), streak_days: 6, best_streak: 6 }).eq("id", a.id);
     await finishedJam(a, b, ["five", "six"]);
     expect(await profileOf(a.id)).toMatchObject({ streak_days: 7, best_streak: 7 });
     await admin.rpc("run_rewards_now");
