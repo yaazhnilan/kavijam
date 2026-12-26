@@ -11,17 +11,17 @@ export function LineCounter({ text, form, position }: { text: string; form: Form
   if (def.wordLimit) {
     const n = countWords(text);
     return (
-      <span className={`text-xs ${n > def.wordLimit ? "font-semibold text-danger" : "text-muted"}`}>
+      <span className={`text-sm ${n > def.wordLimit ? "font-semibold text-danger" : "text-muted"}`}>
         {n} / {def.wordLimit} words
       </span>
     );
   }
-  if (!def.unit) return <span className="text-xs text-muted">{text.length}/200</span>;
+  if (!def.unit) return <span className="text-sm text-muted">{text.length}/200</span>;
   const target = def.pattern?.[position - 1];
   const n = countUnits(text, def.unit);
   const onTarget = target !== undefined && n === target;
   return (
-    <span className={`text-xs ${onTarget ? "text-ok" : "text-muted"}`}>
+    <span className={`text-sm ${onTarget ? "text-ok" : "text-muted"}`}>
       {n}
       {target !== undefined ? ` / ${target}` : ""} {def.unit} {def.unit === "syllables" ? "(approx.)" : ""}
     </span>
@@ -78,12 +78,12 @@ export function LineComposer({
           (onChange ?? setOwn)(v);
           sender.current?.send(v);
         }}
-        rows={2}
+        rows={live ? 1 : 2}
         maxLength={200}
         dir="auto"
         required={required}
         placeholder={placeholder}
-        className="field font-serif text-lg"
+        className={live ? "field line-field font-serif" : "field font-serif text-lg"}
         aria-label={placeholder}
         aria-describedby={counterId}
         lang={lang}

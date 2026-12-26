@@ -13,8 +13,8 @@ function loadFonts() {
   fonts ??= (async () => {
     const dir = join(process.cwd(), "assets", "fonts");
     const [serif, sans] = await Promise.all([
-      readFile(join(dir, "InstrumentSerif-Regular.ttf")),
-      readFile(join(dir, "BricolageGrotesque-SemiBold.ttf")),
+      readFile(join(dir, "Alegreya-Regular.ttf")),
+      readFile(join(dir, "AlegreyaSans-Bold.ttf")),
     ]);
     return { serif, sans };
   })();
@@ -57,8 +57,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const tints = authorTints(jam);
   const [{ serif, sans }, photo] = await Promise.all([loadFonts(), photoData(jam.photo_path)]);
 
-  const ink = photo ? "#ffffff" : "#16163f";
-  const soft = photo ? "rgba(255,255,255,0.8)" : "#46477a";
+  const ink = photo ? "#ffffff" : "#1b2559";
+  const soft = photo ? "rgba(255,255,255,0.8)" : "#414b7d";
   const longest = Math.max(...jam.lines.map((l) => l.body.length), 1);
   const size = jam.lines.length > 8 || longest > 90 ? 44 : jam.lines.length > 5 || longest > 50 ? 54 : 64;
   const poets = [...new Map(jam.lines.filter((l) => l.author).map((l) => [l.author!.id, l.author!.pen_name])).values()];
@@ -66,14 +66,14 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
   const image = new ImageResponse(
     (
-      <div style={{ width: W, height: H, display: "flex", position: "relative", background: "#f3f2f8", fontFamily: "Sans" }}>
+      <div style={{ width: W, height: H, display: "flex", position: "relative", background: "#ffffff", fontFamily: "Sans" }}>
         {photo && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={photo} alt="" width={W} height={H} style={{ position: "absolute", top: 0, left: 0, width: W, height: H, objectFit: "cover" }} />
         )}
         {photo && <div style={{ position: "absolute", top: 0, left: 0, width: W, height: H, background: "linear-gradient(180deg, rgba(12,12,36,0.5), rgba(12,12,36,0.75))" }} />}
         <div style={{ display: "flex", flexDirection: "column", width: "100%", padding: `${96 * k}px ${88 * k}px`, position: "relative", color: ink }}>
-          <div style={{ display: "flex", fontSize: 40 * k, fontWeight: 600 }}>{title}</div>
+          <div style={{ display: "flex", fontSize: 40 * k, fontWeight: 700 }}>{title}</div>
           {jam.prompt && <div style={{ display: "flex", fontSize: 28 * k, color: soft, marginTop: 12 * k }}>{jam.prompt}</div>}
           <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center", gap: 26 * k }}>
             {jam.lines.map((l) => (
@@ -85,8 +85,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
           </div>
           <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", fontSize: 26 * k, color: soft }}>
             <div style={{ display: "flex", maxWidth: 680 * k }}>{poets.length ? `by ${poets.join(", ")}` : ""}</div>
-            <div style={{ display: "flex", alignItems: "center", gap: 12 * k, color: ink, fontSize: 34 * k, fontWeight: 600 }}>
-              <div style={{ display: "flex", width: 16 * k, height: 16 * k, borderRadius: 8 * k, background: "#f2b21b" }} />
+            <div style={{ display: "flex", alignItems: "center", gap: 12 * k, color: ink, fontSize: 34 * k, fontWeight: 700 }}>
+              <div style={{ display: "flex", width: 16 * k, height: 16 * k, borderRadius: 8 * k, background: "#ffb81c" }} />
               kavijam
             </div>
           </div>
@@ -98,7 +98,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       height: H,
       fonts: [
         { name: "Serif", data: serif, weight: 400, style: "normal" },
-        { name: "Sans", data: sans, weight: 600, style: "normal" },
+        { name: "Sans", data: sans, weight: 700, style: "normal" },
       ],
     },
   );

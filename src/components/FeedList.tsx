@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase/client";
 import { fetchFeedPage, FEED_PAGE, type FeedTab } from "@/lib/feed";
 import { viewerMarks } from "@/lib/viewer";
@@ -39,12 +39,15 @@ export function FeedList({
   initial,
   initialLiked,
   initialSaved,
+  between,
 }: {
   tab: FeedTab;
   meId: string;
   initial: Jam[];
   initialLiked: string[];
   initialSaved: string[];
+  /** Shown after the first two poems. */
+  between?: React.ReactNode;
 }) {
   const [items, setItems] = useState(initial);
   const [liked, setLiked] = useState(() => new Set(initialLiked));
@@ -228,10 +231,11 @@ export function FeedList({
         </span>
       </div>
 
-      <div className="mb-4 flex items-center justify-end gap-2 text-xs text-muted">
+      <div className="mb-3 flex items-center gap-2 text-muted">
+        <h2 className="mr-auto text-[1.1rem] font-bold text-ink-soft">New poems</h2>
         <span role="status" className="text-danger">{offline && "Offline. Showing what you have."}</span>
-        <button onClick={refresh} disabled={refreshing} className="btn btn-ghost px-3 py-1 text-xs" aria-label="Refresh feed">
-          <Spinner spinning={refreshing} angle={0} /> Refresh
+        <button onClick={refresh} disabled={refreshing} className="icon-btn" aria-label="Refresh feed">
+          <Spinner spinning={refreshing} angle={0} />
         </button>
       </div>
 
@@ -254,9 +258,12 @@ export function FeedList({
           </div>
         </div>
       ) : (
-        <div className="space-y-6">
-          {items.map((j) => (
-            <PoemCard key={j.id} jam={j} liked={liked.has(j.id)} saved={saved.has(j.id)} fresh={fresh.has(j.id)} />
+        <div className="space-y-10">
+          {items.map((j, i) => (
+            <Fragment key={j.id}>
+              {i === Math.min(2, items.length - 1) && between}
+              <PoemCard jam={j} liked={liked.has(j.id)} saved={saved.has(j.id)} fresh={fresh.has(j.id)} />
+            </Fragment>
           ))}
         </div>
       )}

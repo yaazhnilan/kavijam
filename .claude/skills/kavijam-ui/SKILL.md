@@ -10,9 +10,11 @@ The owner asked for screens that are **simple and neat, not flooded with words**
 ## Look
 
 - Use the tokens in `src/app/globals.css` (`bg-paper`, `bg-card`, `text-ink`, `text-ink-soft`, `text-muted`, `border-rule`, `text-danger`, `text-ok`), never raw colours. They switch for dark mode and for the Plus themes.
-- `--marigold` is the one accent: the main action, progress dashes, focus rings. One `btn-primary` per screen. Text on it is `on-marigold`; accent-coloured text is `marigold-ink`.
-- Poems are set in `font-serif`, everything else in the sans face.
-- Reuse what exists before adding a class: `btn`, `btn-primary`, `btn-ink`, `btn-ghost`, `btn-danger`, `field`, `label`, `chip`, `card`, `sheet`, `icon-btn`, `dashes`, `poet-dot`, `skeleton`.
+- The page is plain white (deep navy in dark mode) with fountain-pen blue ink. `--marigold` is the one accent: the main action, today's prompt, and the line that is open to write. One `btn-primary` per screen. Text on it is `on-marigold`; accent-coloured text is `marigold-ink`.
+- Two fonts from one family: poems, titles and `h1`/`h2` in Alegreya (`font-serif`), everything else in Alegreya Sans.
+- Poems sit straight on the page with no box round them. Lines still to be written show as ruled blanks (`blank-line`), the next one in marigold. Boxes (`sheet`, `card`) are for forms and settings, flat on `paper-2` with no shadow or border.
+- No labels in capitals above headings.
+- Reuse what exists before adding a class: `btn`, `btn-primary`, `btn-ink`, `btn-ghost`, `btn-danger`, `field`, `label`, `chip`, `card`, `sheet`, `icon-btn`, `poet-letter`, `line-field`, `skeleton`.
 - `PoemCard` and `PoemLines` show poems everywhere. Don't build another poem card.
 - Icons are small inline SVGs with a 1.8 stroke.
 

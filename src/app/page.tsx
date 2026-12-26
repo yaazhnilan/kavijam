@@ -16,21 +16,21 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
     <main id="content" tabIndex={-1} className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-8 px-6 py-12">
       <Wordmark />
       <section className="space-y-4">
-        <h1 className="text-4xl font-semibold leading-tight">Write poems together, one line at a time.</h1>
+        <h1 className="text-[2.6rem] font-bold leading-[1.08]">Write poems together, one line at a time.</h1>
         <p className="text-ink-soft">
-          Tap Jam and write one line. Two writers from anywhere in the world add the next ones. When the last line lands, the poem is published with every poet credited.
+          You write a line. Someone, somewhere, writes the next.
         </p>
       </section>
 
-      <ol className="card space-y-3 p-5" aria-label="Example poem">
+      <ol className="space-y-3" aria-label="Example poem">
         {[
           ["M", 1, "a train leaves at dawn"],
           ["A", 2, "tea steam on the window"],
           ["S", 3, "my father waves once"],
         ].map(([initial, tint, line]) => (
           <li key={line} className="flex items-center gap-3">
-            <span className="poet-dot" style={{ "--t": `var(--tint-${tint})` } as React.CSSProperties}>{initial}</span>
-            <span className="font-serif text-[1.35rem] leading-snug">{line}</span>
+            <span className="poet-letter" style={{ "--t": `var(--tint-${tint})` } as React.CSSProperties}>{initial}</span>
+            <span className="font-serif text-[1.5rem] leading-snug">{line}</span>
           </li>
         ))}
       </ol>

@@ -36,7 +36,7 @@ test("two poets sign up, write a quick jam together, and it reaches the feed", a
   const card = arun.getByTestId("poem-card").filter({ hasText: `Monsoon ${id}` });
   await expect(card).toBeVisible();
   await expect(card.getByRole("link", { name: `meera_${id}` }).first()).toBeVisible();
-  await expect(card.getByRole("link", { name: `arun_${id}` })).toBeVisible();
+  await expect(card.getByRole("link", { name: `arun_${id}` }).first()).toBeVisible();
 
   // Arun likes it
   await card.getByRole("button", { name: "Like" }).click();

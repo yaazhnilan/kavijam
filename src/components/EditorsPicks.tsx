@@ -8,8 +8,8 @@ export function EditorsPicks({ jams }: { jams: Jam[] }) {
   if (jams.length === 0) return null;
   return (
     <section aria-labelledby="picks-h" className="space-y-2">
-      <h2 id="picks-h" className="text-sm font-semibold text-ink-soft">Editors&apos; picks</h2>
-      <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1">
+      <h2 id="picks-h" className="text-[1.1rem] font-bold text-ink-soft">Editors&apos; picks</h2>
+      <ul className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1">
         {jams.map((jam) => {
           const photo = photoUrl(jam.photo_path);
           return (
@@ -21,7 +21,7 @@ export function EditorsPicks({ jams }: { jams: Jam[] }) {
                     <img src={photo} alt="" loading="lazy" />
                   </div>
                 )}
-                <p dir="auto" lang={poemLang(jam.language)} className="line-clamp-4 font-serif text-[1.1rem] leading-[1.2]">
+                <p dir="auto" lang={poemLang(jam.language)} className="line-clamp-4 font-serif text-[1.2rem] leading-[1.25]">
                   {jam.lines.map((l) => l.body).join(" / ")}
                 </p>
                 <p lang={jam.title ? poemLang(jam.language) : undefined} className="truncate text-xs text-muted">

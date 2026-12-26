@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase/client";
+import { ClockTime } from "@/components/ClockTime";
 import { containsProfanity } from "@/lib/profanity";
 
 export type CircleMessage = {
@@ -72,8 +73,8 @@ export function CircleChat({ circleId, meId, initial }: { circleId: string; meId
               <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 ${mine ? "rounded-br-sm bg-ink text-paper" : "rounded-bl-sm bg-paper-2"}`}>
                 {!mine && <p className="text-xs font-semibold text-ink-soft">{m.sender?.pen_name ?? "former poet"}</p>}
                 <p dir="auto" className="whitespace-pre-wrap break-words">{m.body}</p>
-                <p className={`mt-0.5 text-[0.65rem] ${mine ? "text-paper/80" : "text-muted"}`} suppressHydrationWarning>
-                  {new Date(m.created_at).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}
+                <p className={`mt-0.5 text-xs ${mine ? "text-paper/80" : "text-muted"}`}>
+                  <ClockTime iso={m.created_at} />
                 </p>
               </div>
             </li>

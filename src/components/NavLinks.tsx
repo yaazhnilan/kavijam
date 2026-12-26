@@ -51,17 +51,17 @@ export function NavLinks({ variant, penName }: { variant: "top" | "bottom"; penN
           }
           if (i.key === "new") {
             return (
-              <Link key={i.key} href={i.href} aria-label={i.label} className="flex size-[48px] shrink-0 items-center justify-center rounded-full bg-marigold text-on-marigold shadow-sm active:scale-95">
+              <Link key={i.key} href={i.href} aria-label={i.label} className="flex h-[46px] w-[60px] shrink-0 items-center justify-center rounded-2xl bg-marigold text-on-marigold active:scale-95">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">{icons.new}</svg>
               </Link>
             );
           }
           return (
-            <Link key={i.key} href={i.href} aria-label={i.badge ? `${i.label}, ${i.badge} unread` : i.label} className={`relative flex h-[48px] w-[48px] flex-col items-center justify-center ${active ? "text-ink" : "text-muted"}`} aria-current={active ? "page" : undefined}>
+            <Link key={i.key} href={i.href} aria-label={i.badge ? `${i.label}, ${i.badge} unread` : i.label} className={`relative flex h-[52px] w-[58px] flex-col items-center justify-center ${active ? "text-ink" : "text-muted"}`} aria-current={active ? "page" : undefined}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 {icons[i.key]}
               </svg>
-              <span className={`mt-1 h-1 w-1 rounded-full ${active ? "bg-marigold" : "bg-transparent"}`} aria-hidden="true" />
+              <span className={`mt-0.5 text-[0.8rem] leading-none ${active ? "font-bold" : ""}`} aria-hidden="true">{i.label}</span>
               {!!i.badge && <span className="absolute right-0.5 top-0.5 min-w-4 rounded-full bg-marigold px-1 text-center text-[0.65rem] font-bold text-on-marigold">{i.badge}</span>}
             </Link>
           );
