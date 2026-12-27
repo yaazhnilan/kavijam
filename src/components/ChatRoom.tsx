@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { browserClient } from "@/lib/supabase/client";
+import { ClockTime } from "@/components/ClockTime";
 
 export type ChatMessage = {
   id: string;
@@ -100,8 +101,8 @@ export function ChatRoom({
                   </Link>
                 )}
                 {m.body && <p dir="auto" className="whitespace-pre-wrap break-words">{m.body}</p>}
-                <p className={`mt-0.5 text-[0.65rem] ${mine ? "text-paper/80" : "text-muted"}`}>
-                  {new Date(m.created_at).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}
+                <p className={`mt-0.5 text-xs ${mine ? "text-paper/80" : "text-muted"}`}>
+                  <ClockTime iso={m.created_at} />
                 </p>
               </div>
             </li>

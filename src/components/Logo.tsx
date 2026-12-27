@@ -13,5 +13,5 @@ export function LogoMark({ size = 32 }: { size?: number }) {
 }
 
 export function Wordmark() {
-  return <span className="text-[1.75rem] font-semibold leading-none tracking-tight">Kavijam</span>;
+  return <span className="font-serif text-[1.9rem] font-bold leading-none">Kavijam</span>;
 }

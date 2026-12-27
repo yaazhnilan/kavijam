@@ -21,7 +21,7 @@ export default async function Challenges() {
       <h1 className="text-2xl font-semibold">Weekly challenge</h1>
       {current ? (
         <section className="sheet space-y-3 p-5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">{weekLabel(current.week_start)} · ends Sunday at midnight UTC</p>
+          <p className="text-sm text-muted">{weekLabel(current.week_start)} · ends Sunday at midnight UTC</p>
           <h2 className="text-xl font-semibold">{current.title}</h2>
           <p className="font-serif text-[1.35rem] leading-tight">{current.prompt}</p>
           <p className="text-sm text-ink-soft">

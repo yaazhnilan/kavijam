@@ -10,16 +10,12 @@ import type { Jam, MiniProfile } from "@/lib/types";
 import { browserClient, myId } from "@/lib/supabase/client";
 import { togglePin } from "@/app/actions/profile";
 
-function Dot({ name, tint }: { name: string; tint: number }) {
-  return (
-    <span className="poet-dot" style={{ "--t": `var(--tint-${tint})` } as React.CSSProperties} aria-hidden="true">
-      {name.slice(0, 1).toUpperCase()}
-    </span>
-  );
+function Letter({ name, tint }: { name: string; tint: number }) {
+  return <span className="poet-letter" style={{ "--t": `var(--tint-${tint})` } as React.CSSProperties} aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>;
 }
 
 /** The lines of a poem, each with its writer's initial. With `live`, a screen reader hears each new line once. */
-export function PoemLines({ jam, size = "lg", live = false }: { jam: Jam; size?: "lg" | "md"; live?: boolean }) {
+export function PoemLines({ jam, size = "lg", live = false, blanks = true }: { jam: Jam; size?: "lg" | "md"; live?: boolean; blanks?: boolean }) {
   const tints = authorTints(jam);
   const form = FORMS[jam.form];
   return (
@@ -30,19 +26,22 @@ export function PoemLines({ jam, size = "lg", live = false }: { jam: Jam; size?:
         return (
           <li key={l.id} className={`flex items-start gap-2.5 ${form.couplets && l.position % 2 === 0 && l.position < jam.line_count ? "pb-3" : ""}`}>
             {l.author ? (
-              <Link href={`/u/${l.author.pen_name}`} title={who} className="mt-[0.2rem]" onClick={(e) => e.stopPropagation()}>
-                <Dot name={l.author.display_name || l.author.pen_name} tint={tint} />
+              <Link href={`/u/${l.author.pen_name}`} title={who} className="mt-[0.6rem] flex" onClick={(e) => e.stopPropagation()}>
+                <Letter name={l.author.display_name || l.author.pen_name} tint={tint} />
               </Link>
             ) : (
-              <span className="mt-[0.2rem]"><Dot name="?" tint={tint} /></span>
+              <span className="mt-[0.6rem] flex"><Letter name="?" tint={tint} /></span>
             )}
-            <p dir="auto" lang={poemLang(jam.language)} className={`min-w-0 break-words font-serif leading-[1.2] ${size === "lg" ? "text-[1.45rem]" : "text-[1.25rem]"}`}>
+            <p dir="auto" lang={poemLang(jam.language)} className={`min-w-0 text-pretty break-words font-serif leading-[1.3] ${size === "lg" ? "text-[1.5rem]" : "text-[1.25rem]"}`}>
               <MentionText text={l.body} />
               <span className="sr-only" lang="en"> by {who}</span>
             </p>
           </li>
         );
       })}
+      {blanks && Array.from({ length: jam.line_count - jam.lines.length }, (_, i) => (
+        <li key={`blank-${i}`} aria-hidden="true" className="pl-[1.6rem]"><span className={`blank-line ${i === 0 ? "next" : ""}`} /></li>
+      ))}
     </ol>
   );
 }
@@ -60,6 +59,7 @@ export function PoemCard({
   pinned,
   fresh = false,
   showJoin = true,
+  blanks = true,
 }: {
   jam: Jam;
   liked?: boolean;
@@ -70,6 +70,8 @@ export function PoemCard({
   fresh?: boolean;
   /** Show the Join button on open jams (off on the jam's own page). */
   showJoin?: boolean;
+  /** Rule the lines that are still to be written. */
+  blanks?: boolean;
 }) {
   const form = FORMS[jam.form];
   const poets = poetsOf(jam);
@@ -150,7 +152,7 @@ export function PoemCard({
   const photo = photoUrl(jam.photo_path);
 
   return (
-    <article data-testid="poem-card" className={`poem-card sheet relative p-[18px] ${photo ? "poem-photo" : ""} ${fresh ? "poem-enter" : ""}`}>
+    <article data-testid="poem-card" className={`poem-card relative ${photo ? "poem-photo" : ""} ${fresh ? "poem-enter" : ""}`}>
       {photo && (
         <div className="photo-bg" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -158,32 +160,29 @@ export function PoemCard({
         </div>
       )}
       <header className="flex items-start gap-3">
-        <h2 className="min-w-0 flex-1 text-[1.25rem] font-semibold leading-tight">
+        <h2 className="min-w-0 flex-1 text-[1.35rem] font-bold leading-tight">
           <Link href={`/jams/${jam.id}`} lang={jam.title ? poemLang(jam.language) : undefined}>{jam.title || `Untitled ${form.name.toLowerCase()}`}</Link>{" "}
-          <span className="inline-block max-w-full align-middle text-xs font-normal text-muted">
+          <span className="inline-block max-w-full align-middle font-sans text-sm font-normal text-muted">
             {form.name}
             {jam.language !== "en" && ` · ${languageName(jam.language).split(" · ")[0]}`}
             {jam.mood && isMood(jam.mood) && ` · ${MOODS[jam.mood].name}`}
           </span>
         </h2>
-        <span className="dashes mt-2 shrink-0" role="img" aria-label={`${jam.lines.length} of ${jam.line_count} lines written`}>
-          {Array.from({ length: jam.line_count }, (_, i) => <i key={i} className={i < jam.lines.length ? "on" : ""} />)}
-        </span>
+        {!finished && <span className="sr-only" role="img" aria-label={`${jam.lines.length} of ${jam.line_count} lines written`} />}
       </header>
       {jam.prompt && <p lang={promptLang(jam)} className="mt-1 text-sm italic text-muted">{jam.prompt}</p>}
 
       <div className="relative mt-3" onDoubleClick={() => { if (finished) toggleLike(true); }}>
-        <PoemLines jam={jam} live={!showJoin} />
-        {!finished && (
-          <p className="mt-2 flex items-center gap-1.5 text-xs text-ok">
-            <span className="h-1.5 w-1.5 rounded-full bg-ok" aria-hidden="true" />
-            Line {jam.lines.length + 1} of {jam.line_count} is open
-          </p>
-        )}
+        <PoemLines jam={jam} live={!showJoin} blanks={blanks} />
         {burst > 0 && <span key={burst} className="heart-burst pointer-events-none absolute left-1/2 top-1/2 text-6xl" aria-hidden="true">♥</span>}
       </div>
 
-      <footer className="mt-3 flex flex-wrap items-center gap-1">
+      {finished && (
+        <p className="mt-3 text-[0.95rem] text-muted">
+          by {poets.map((p, i) => <span key={p.id}>{i > 0 && (i === poets.length - 1 ? " and " : ", ")}<Link href={`/u/${p.pen_name}`} className="text-ink-soft underline-offset-4 hover:underline">{p.display_name || p.pen_name}{p.is_bot && " (bot)"}</Link></span>)}
+        </p>
+      )}
+      {(finished || blanks) && <footer className="mt-3 flex flex-wrap items-center gap-1">
         {finished ? (
           <>
             <button onClick={() => toggleLike()} className="icon-btn -ml-1.5">
@@ -204,7 +203,7 @@ export function PoemCard({
               <ShareIcon />
             </button>
             {pinned !== undefined && (
-              <form action={togglePin}>
+              <form action={togglePin} className="ml-2">
                 <input type="hidden" name="jam_id" value={jam.id} />
                 <button className="btn btn-ghost px-3 py-1 text-xs">{pinned ? "Unpin" : "Pin"}<span className="sr-only"> on your profile</span></button>
               </form>
@@ -212,11 +211,11 @@ export function PoemCard({
           </>
         ) : (
           <>
-            <span className="text-xs text-muted">{poets.length} {poets.length === 1 ? "poet" : "poets"} so far</span>
+            <span className="text-[0.95rem] text-muted">Line {jam.lines.length + 1} of {jam.line_count} is open</span>
             {showJoin && <Link href={`/jams/${jam.id}`} className="btn btn-primary ml-auto px-4 py-1.5 text-[0.85rem]">Join</Link>}
           </>
         )}
-      </footer>
+      </footer>}
       <p role="status" className={shareNote ? "absolute bottom-14 right-4 z-10 rounded-full bg-ink px-3 py-1 text-xs text-paper" : "sr-only"}>{shareNote}</p>
     </article>
   );

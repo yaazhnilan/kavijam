@@ -38,7 +38,7 @@ export default async function CirclePage({ params }: { params: Promise<{ id: str
   return (
     <div className="space-y-8">
       <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">Private circle · {circle.member_count} {circle.member_count === 1 ? "poet" : "poets"}</p>
+        <p className="text-sm text-muted">Private circle · {circle.member_count} {circle.member_count === 1 ? "poet" : "poets"}</p>
         <h1 className="text-2xl font-semibold">{circle.name}</h1>
         {circle.about && <p className="text-ink-soft">{circle.about}</p>}
         <div className="flex flex-wrap items-center gap-2 pt-1">

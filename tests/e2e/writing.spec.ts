@@ -161,7 +161,7 @@ test("today's prompt opens a new jam with the prompt filled in, and others find 
   const [asha, ravi] = [await poet("asha"), await poet("ravi")];
   await asha.page.goto("/feed");
   const strip = asha.page.getByRole("region", { name: "Today's prompt" }).getByRole("link").first();
-  const prompt = (await strip.innerText()).replace("Today's prompt: ", "").trim();
+  const prompt = (await strip.locator(".font-serif").innerText()).trim();
   await strip.click();
   await expect(asha.page.getByLabel("Prompt for others (optional)")).toHaveValue(prompt);
   const title = `Prompt ${newId()}`;

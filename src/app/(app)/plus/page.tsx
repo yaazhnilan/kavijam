@@ -24,7 +24,7 @@ export default async function Plus({ searchParams }: { searchParams: Promise<{ w
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">Kavijam Plus</p>
+        <p className="text-sm text-muted">Kavijam Plus</p>
         <h1 className="text-3xl font-semibold">Extras for poets who jam every day</h1>
         <p className="text-ink-soft">Writing and reading on Kavijam are free for everyone, always. Plus adds a few extras and keeps Kavijam running.</p>
       </header>

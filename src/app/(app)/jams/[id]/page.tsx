@@ -105,18 +105,20 @@ export default async function JamPage({ params }: { params: Promise<{ id: string
           {circle && <Link href={`/circles/${circle.id}`} className="chip">Circle: {circle.name} (only its poets can see this)</Link>}
         </div>
       )}
-      <PoemCard showJoin={false} jam={jam} liked={liked.has(jam.id)} saved={saved.has(jam.id)} pinned={jam.status === "finished" && isMember ? profile.pinned_jam_ids.includes(jam.id) : undefined} />
+      <PoemCard showJoin={false} blanks={!myTurn} jam={jam} liked={liked.has(jam.id)} saved={saved.has(jam.id)} pinned={jam.status === "finished" && isMember ? profile.pinned_jam_ids.includes(jam.id) : undefined} />
 
       {jam.status === "open" && (
-        <section className="card space-y-4 p-4">
-          <p className="text-sm text-ink-soft">
-            {jam.lines.length} of {jam.line_count} lines written.{" "}
+        <section className={`space-y-4 ${myTurn ? "-mt-4 pl-[1.6rem]" : ""}`}>
+          <p className="text-[0.95rem] text-muted empty:hidden">
             {form.pattern ? `Line ${nextPosition} should have about ${targetFor(jam.form, nextPosition)} ${form.unit}.` : ""}
           </p>
           {/* A new key when a visitor joins: what they may send is decided when the live channel opens. */}
           <LiveTyping key={isMember ? "poet" : "visitor"} jamId={jam.id} meId={profile.id} mePen={profile.pen_name} lang={poemLang(jam.language)} lines={jam.lines.length} />
           {myTurn && (
+            <>
             <LineBox jamId={jam.id} me={{ id: profile.id, pen: profile.pen_name }} form={jam.form} position={nextPosition} lang={poemLang(jam.language)} />
+            <p className="text-[0.95rem] text-muted">Your turn: line {nextPosition} of {jam.line_count}</p>
+            </>
           )}
           {isMember && !myTurn && <p className="font-serif text-ink-soft">You wrote the last line. Waiting for another poet…</p>}
           {!isMember && !full && (
@@ -159,7 +161,7 @@ export default async function JamPage({ params }: { params: Promise<{ id: string
       {jam.status === "finished" && <Comments jamId={jam.id} meId={profile.id} canModerate={isMember || profile.is_admin} initial={comments} />}
 
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-ink-soft">Poets ({members.length}/{jam.line_count})</h2>
+        <h2 className="text-[1.1rem] font-bold text-ink-soft">Poets ({members.length}/{jam.line_count})</h2>
         <ul className="flex flex-wrap gap-3">
           {members.map((m) => (
             <li key={m.id}>
@@ -211,7 +213,7 @@ export default async function JamPage({ params }: { params: Promise<{ id: string
       )}
 
       <section className="space-y-1">
-        <h2 className="text-sm font-semibold text-ink-soft">Report</h2>
+        <h2 className="text-[1.1rem] font-bold text-ink-soft">Report</h2>
         <div className="flex flex-wrap gap-4">
           <ReportForm targetType="jam" targetId={jam.id} label="Report this poem" />
           {jam.lines

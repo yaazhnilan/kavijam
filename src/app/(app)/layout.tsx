@@ -61,8 +61,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {children}
         </main>
 
-        <nav aria-label="Main" className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 sm:hidden">
-          <div className="mx-auto flex h-[64px] max-w-md items-center justify-around rounded-full bg-card px-2 shadow-[var(--shadow)] ring-1 ring-rule">
+        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-paper pb-[env(safe-area-inset-bottom)] sm:hidden">
+          <div className="mx-auto flex h-[66px] max-w-md items-center justify-around px-2">
             <NavLinks variant="bottom" penName={profile.pen_name} />
           </div>
         </nav>
